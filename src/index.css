@@ -1,130 +1,502 @@
+/* =====================================================================
+   AI SALES CHAT AGENT – STYLE CHUNG
+   STACK: React + TypeScript + Tailwind CSS v4.
+   Cấu hình theme nằm trong file này (@theme). KHÔNG có và KHÔNG tạo tailwind.config.js.
+   Component viết bằng .tsx. KHÔNG viết CSS mới, KHÔNG sửa file này khi gen UI. 
+   =====================================================================
+
+   FILE GỒM 3 PHẦN
+   1. @theme      – token: màu, cỡ chữ, bo góc, bóng đổ → sinh ra class Tailwind
+   2. @layer base – style mặc định cho body, h1–h3, focus
+   3. @layer components – class dựng sẵn: btn, badge, alert, input, card, data-table, modal...
+
+   QUY TẮC (bắt buộc)
+   1. Chỉ dùng màu của nhóm. Bảng màu mặc định của Tailwind đã bị xoá,
+      nên bg-blue-500, text-gray-600... sẽ KHÔNG có tác dụng.
+   2. Không dùng giá trị tuỳ ý cho màu/cỡ chữ: bg-[#2563EB], text-[15px] ❌
+   3. Chỉ 6 cỡ chữ: text-xs 12 · text-sm 13 · text-base 14 · text-lg 16 · text-xl 18 · text-2xl 24
+      (các cỡ text-3xl trở lên đã bị xoá). Không có chữ nhỏ hơn 12px.
+   4. Khoảng cách dùng thang mặc định của Tailwind (bội số 4px): p-4 = 16px, gap-2 = 8px.
+   5. Bo góc: rounded-sm 6 · rounded-md 8 · rounded-lg 12 · rounded-full.
+   6. Mỗi màn hình chỉ 1 nút "btn btn-primary".
+   7. Không dùng emoji làm icon. Dùng lucide-react, cỡ size-4 (16px) hoặc size-5 (20px).
+   8. Cột số (giá, tồn kho) thêm class "num".
+   9. Cần màu/thành phần mới: thêm vào file này và báo cả nhóm.
+
+   BẢNG CLASS MÀU HAY DÙNG
+   Nền trang ............ bg-canvas          Card, modal ......... bg-surface
+   Nền header bảng ...... bg-surface-subtle  Hover ............... bg-surface-hover
+   Viền ................. border-line        Viền input .......... border-line-strong
+   Chữ chính ............ text-fg            Chữ phụ ............. text-fg-secondary
+   Chú thích, ngày giờ .. text-fg-muted      Disabled/placeholder  text-fg-disabled
+   Nút chính ............ bg-primary hover:bg-primary-hover text-fg-inverse
+   Mục đang chọn ........ bg-primary-subtle text-primary-text
+   Trạng thái ........... bg-{success|warning|danger}-bg  text-{success|warning|danger}-text
+
+   Ý NGHĨA MÀU
+   primary (blue) = tương tác, đang chọn · success (green) = tốt, đang hoạt động, số tăng
+   warning (amber) = cần chú ý, đang chờ · danger (red) = lỗi, nguy hiểm, hết hàng, số giảm
+   xám = trung tính, đã dừng
+
+   TRẠNG THÁI → BADGE
+   Đang bán / Active ..................... badge badge-success
+   Đã dừng / Tài khoản tắt / Staff ....... badge
+   Hết hàng / Hết hạn / Lỗi .............. badge badge-danger
+   Đang chờ (lời mời, đơn chờ duyệt) ..... badge badge-warning
+   Owner ................................. badge badge-info
+   Loại giao dịch kho (Stock in/out...) .. badge  (tăng/giảm thể hiện bằng diff-pos / diff-neg)
+
+   TƯƠNG PHẢN (đã kiểm tra WCAG AA)
+   - Chữ trên nền nhạt luôn dùng *-text (tông 700), không dùng success/warning/danger (tông 600).
+   - text-fg-muted chỉ dùng trên nền trắng hoặc bg-canvas. Trên bg-surface-hover dùng text-fg-secondary.
+   ===================================================================== */
+
 @import "tailwindcss";
-@import "tw-animate-css";
-@import "shadcn/tailwind.css";
-@import "@fontsource-variable/geist";
 
-@custom-variant dark (&:is(.dark *));
+/* #####################################################################
+   1. THEME – TOKEN
+   ##################################################################### */
+@theme static {
+  /* ---------- Xoá mặc định để chỉ dùng token của nhóm ---------- */
+  --color-*: initial;
+  --text-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
 
-@theme inline {
-    --font-heading: var(--font-sans);
-    --font-sans: 'Geist Variable', sans-serif;
-    --color-sidebar-ring: var(--sidebar-ring);
-    --color-sidebar-border: var(--sidebar-border);
-    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-    --color-sidebar-accent: var(--sidebar-accent);
-    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-    --color-sidebar-primary: var(--sidebar-primary);
-    --color-sidebar-foreground: var(--sidebar-foreground);
-    --color-sidebar: var(--sidebar);
-    --color-chart-5: var(--chart-5);
-    --color-chart-4: var(--chart-4);
-    --color-chart-3: var(--chart-3);
-    --color-chart-2: var(--chart-2);
-    --color-chart-1: var(--chart-1);
-    --color-ring: var(--ring);
-    --color-input: var(--input);
-    --color-border: var(--border);
-    --color-destructive: var(--destructive);
-    --color-accent-foreground: var(--accent-foreground);
-    --color-accent: var(--accent);
-    --color-muted-foreground: var(--muted-foreground);
-    --color-muted: var(--muted);
-    --color-secondary-foreground: var(--secondary-foreground);
-    --color-secondary: var(--secondary);
-    --color-primary-foreground: var(--primary-foreground);
-    --color-primary: var(--primary);
-    --color-popover-foreground: var(--popover-foreground);
-    --color-popover: var(--popover);
-    --color-card-foreground: var(--card-foreground);
-    --color-card: var(--card);
-    --color-foreground: var(--foreground);
-    --color-background: var(--background);
-    --radius-sm: calc(var(--radius) * 0.6);
-    --radius-md: calc(var(--radius) * 0.8);
-    --radius-lg: var(--radius);
-    --radius-xl: calc(var(--radius) * 1.4);
-    --radius-2xl: calc(var(--radius) * 1.8);
-    --radius-3xl: calc(var(--radius) * 2.2);
-    --radius-4xl: calc(var(--radius) * 2.6);
+  /* ---------- Màu cơ bản ---------- */
+  --color-white: #ffffff;
+  --color-black: #000000;
+
+  /* ---------- Nền & bề mặt ---------- */
+  --color-canvas: #f9fafb; /* nền trang */
+  --color-surface: #ffffff; /* card, modal, input */
+  --color-surface-subtle: #f9fafb; /* header bảng, hover hàng */
+  --color-surface-hover: #f3f4f6; /* hover nút, menu; nền badge xám */
+  --color-surface-inverse: #111827; /* toast */
+  --color-overlay: rgb(17 24 39 / 0.45);
+
+  /* ---------- Viền ---------- */
+  --color-line: #e5e7eb;
+  --color-line-strong: #d1d5db;
+
+  /* ---------- Chữ (fg = foreground) ---------- */
+  --color-fg: #111827;
+  --color-fg-secondary: #374151;
+  --color-fg-muted: #6b7280;
+  --color-fg-disabled: #9ca3af;
+  --color-fg-inverse: #ffffff;
+
+  /* ---------- Primary ---------- */
+  --color-primary: #2563eb;
+  --color-primary-hover: #1d4ed8;
+  --color-primary-subtle: #eff6ff;
+  --color-primary-text: #1d4ed8;
+  --color-focus: #dbeafe; /* vòng focus: ring-3 ring-focus */
+
+  /* ---------- Success ---------- */
+  --color-success: #16a34a;
+  --color-success-bg: #f0fdf4;
+  --color-success-border: #bbf7d0;
+  --color-success-text: #15803d;
+  --color-success-strong: #166534;
+
+  /* ---------- Warning ---------- */
+  --color-warning: #d97706;
+  --color-warning-bg: #fffbeb;
+  --color-warning-border: #fde68a;
+  --color-warning-text: #b45309;
+  --color-warning-strong: #92400e;
+
+  /* ---------- Danger ---------- */
+  --color-danger: #dc2626;
+  --color-danger-hover: #b91c1c;
+  --color-danger-bg: #fef2f2;
+  --color-danger-border: #fecaca;
+  --color-danger-border-strong: #fca5a5;
+  --color-danger-text: #b91c1c;
+  --color-danger-strong: #991b1b;
+
+  /* ---------- Info ---------- */
+  --color-info-bg: #eff6ff;
+  --color-info-border: #dbeafe;
+  --color-info-strong: #1e40af;
+
+  /* ---------- Font ---------- */
+  --font-sans:
+    "Inter", -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+    sans-serif;
+  --font-mono:
+    ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono",
+    monospace;
+
+  /* ---------- 6 cỡ chữ ---------- */
+  --text-xs: 12px;
+  --text-xs--line-height: 1.5; /* badge, hint, ngày giờ, SKU */
+  --text-sm: 13px;
+  --text-sm--line-height: 1.5; /* nhãn form, menu, alert */
+  --text-base: 14px;
+  --text-base--line-height: 1.5; /* chữ thường, input, bảng */
+  --text-lg: 16px;
+  --text-lg--line-height: 1.4; /* h3 – tiêu đề card */
+  --text-xl: 18px;
+  --text-xl--line-height: 1.3; /* h2 – tiêu đề modal */
+  --text-2xl: 24px;
+  --text-2xl--line-height: 1.25; /* h1 – tiêu đề trang, số KPI */
+
+  /* ---------- Bo góc ---------- */
+  --radius-sm: 6px; /* mục menu, nav, thumbnail */
+  --radius-md: 8px; /* nút, input, card, alert */
+  --radius-lg: 12px; /* modal */
+
+  /* ---------- Bóng đổ ---------- */
+  --shadow-sm: 0 1px 2px rgb(16 24 40 / 0.06); /* card */
+  --shadow-md: 0 8px 24px rgb(0 0 0 / 0.08); /* dropdown */
+  --shadow-lg: 0 20px 40px rgb(0 0 0 / 0.2); /* modal, toast */
+
+  /* ---------- Layout ---------- */
+  --spacing-sidebar: 228px; /* w-sidebar */
+  --spacing-topbar: 56px; /* h-topbar */
+  --container-content: 1200px; /* max-w-content */
 }
 
-:root {
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
-    --destructive: oklch(0.577 0.245 27.325);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.708 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --radius: 0.625rem;
-    --sidebar: oklch(0.985 0 0);
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.205 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.708 0 0);
-}
-
-.dark {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.488 0.243 264.376);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: oklch(0.556 0 0);
-}
-
+/* #####################################################################
+   2. BASE
+   ##################################################################### */
 @layer base {
-  * {
-    @apply border-border outline-ring/50;
-    }
-  body {
-    @apply bg-background text-foreground;
-    }
   html {
-    @apply font-sans;
-    }
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    @apply bg-canvas font-sans text-base text-fg;
+  }
+  h1 {
+    @apply text-2xl font-semibold;
+  }
+  h2 {
+    @apply text-xl font-semibold;
+  }
+  h3 {
+    @apply text-lg font-semibold;
+  }
+
+  a {
+    @apply text-primary hover:underline;
+  }
+
+  code {
+    @apply rounded-sm bg-surface-hover px-1 font-mono text-xs text-fg-secondary;
+  }
+
+  ::placeholder {
+    @apply text-fg-disabled;
+  }
+
+  /* Focus rõ ràng cho người dùng bàn phím */
+  :focus-visible {
+    @apply outline-none ring-3 ring-focus;
+  }
+}
+
+/* #####################################################################
+   3. COMPONENTS
+   Utility viết sau vẫn ghi đè được, ví dụ: <button className="btn btn-primary w-full">
+   ##################################################################### */
+@layer components {
+  /* ---------- Số liệu ---------- */
+  .num {
+    @apply text-right tabular-nums;
+  }
+  .diff-pos {
+    @apply font-semibold text-success-text;
+  }
+  .diff-neg {
+    @apply font-semibold text-danger-text;
+  }
+
+  /* ---------- Button ----------
+     btn + btn-primary | btn-danger | btn-danger-solid | btn-ghost ; thêm btn-sm nếu nhỏ */
+  .btn {
+    @apply inline-flex h-9 cursor-pointer items-center justify-center gap-2 whitespace-nowrap
+           rounded-md border border-line-strong bg-surface px-4 text-base font-medium text-fg
+           transition-colors hover:bg-surface-hover
+           disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply border-primary bg-primary text-fg-inverse hover:border-primary-hover hover:bg-primary-hover;
+  }
+  .btn-danger {
+    @apply border-danger-border-strong text-danger-text hover:bg-danger-bg;
+  }
+  .btn-danger-solid {
+    @apply border-danger bg-danger text-fg-inverse hover:border-danger-hover hover:bg-danger-hover;
+  }
+  .btn-ghost {
+    @apply border-transparent bg-transparent hover:bg-surface-hover;
+  }
+  .btn-sm {
+    @apply h-7 px-3 text-sm;
+  }
+
+  /* ---------- Form ---------- */
+  .field {
+    @apply mb-4;
+  }
+  .label {
+    @apply mb-1 block text-sm font-medium;
+  }
+  .label-required::after {
+    content: " *";
+    @apply text-danger;
+  }
+
+  .input {
+    @apply h-9 w-full rounded-md border border-line-strong bg-surface px-3 text-base text-fg
+           focus:border-primary focus:outline-none focus:ring-3 focus:ring-focus
+           disabled:bg-surface-hover disabled:text-fg-muted
+           read-only:bg-surface-hover read-only:text-fg-muted;
+  }
+  textarea.input {
+    @apply h-auto min-h-18 resize-y py-2;
+  }
+  .input-error {
+    @apply border-danger focus:border-danger focus:ring-danger-border;
+  }
+  .hint {
+    @apply mt-1 text-xs text-fg-muted;
+  }
+  .field-error {
+    @apply mt-1 text-xs text-danger-text;
+  }
+
+  .checkbox {
+    @apply accent-primary;
+  }
+
+  /* Switch: <label className="switch"><input type="checkbox" /><span /></label> */
+  .switch {
+    @apply relative inline-block h-5 w-9 shrink-0;
+  }
+  .switch input {
+    @apply absolute size-0 opacity-0;
+  }
+  .switch span {
+    @apply absolute inset-0 cursor-pointer rounded-full bg-line-strong transition-colors;
+  }
+  .switch span::before {
+    content: "";
+    @apply absolute top-0.5 left-0.5 size-4 rounded-full bg-surface transition-transform;
+  }
+  .switch input:checked + span {
+    @apply bg-primary;
+  }
+  .switch input:focus-visible + span {
+    @apply ring-3 ring-focus;
+  }
+  .switch input:disabled + span {
+    @apply cursor-not-allowed opacity-50;
+  }
+  .switch input:checked + span::before {
+    @apply translate-x-4;
+  }
+
+  /* Segmented: <div className="segmented"><button className="is-active">..</button><button>..</button></div> */
+  .segmented {
+    @apply inline-flex overflow-hidden rounded-md border border-line-strong;
+  }
+  .segmented > button {
+    @apply h-[34px] cursor-pointer bg-surface px-4 font-medium text-fg hover:bg-surface-hover;
+  }
+  .segmented > button + button {
+    @apply border-l border-line-strong;
+  }
+  .segmented > button.is-active {
+    @apply bg-primary text-fg-inverse;
+  }
+
+  /* ---------- Badge ----------
+     badge + badge-success | badge-warning | badge-danger | badge-info (không thêm = xám) */
+  .badge {
+    @apply inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-surface-hover
+           px-2 py-0.5 text-xs/[18px] font-medium text-fg-secondary;
+  }
+  .badge-success {
+    @apply bg-success-bg text-success-text;
+  }
+  .badge-warning {
+    @apply bg-warning-bg text-warning-text;
+  }
+  .badge-danger {
+    @apply bg-danger-bg text-danger-text;
+  }
+  .badge-info {
+    @apply bg-primary-subtle text-primary-text;
+  }
+  .badge-dot {
+    @apply size-1.5 rounded-full bg-current;
+  }
+
+  /* ---------- Alert ---------- */
+  .alert {
+    @apply mb-4 flex items-start gap-2 rounded-md border p-3 text-sm;
+  }
+  .alert-info {
+    @apply border-info-border bg-info-bg text-info-strong;
+  }
+  .alert-success {
+    @apply border-success-border bg-success-bg text-success-strong;
+  }
+  .alert-warning {
+    @apply border-warning-border bg-warning-bg text-warning-strong;
+  }
+  .alert-danger {
+    @apply border-danger-border bg-danger-bg text-danger-strong;
+  }
+
+  /* ---------- Card ---------- */
+  .card {
+    @apply rounded-md border border-line bg-surface shadow-sm;
+  }
+  .card-header {
+    @apply flex items-center gap-2 border-b border-line px-4 py-3;
+  }
+  .card-body {
+    @apply p-4;
+  }
+
+  .kpi {
+    @apply rounded-md border border-line bg-surface p-4 shadow-sm;
+  }
+  .kpi-value {
+    @apply text-2xl font-semibold tabular-nums;
+  }
+
+  /* ---------- Bảng ----------
+     <table className="data-table">, hàng bấm được: is-clickable, hàng lỗi: is-error */
+  .data-table {
+    @apply w-full border-collapse;
+  }
+  .data-table th {
+    @apply whitespace-nowrap border-b border-line bg-surface-subtle px-3 py-2 text-left
+           text-xs font-semibold text-fg-muted;
+  }
+  .data-table td {
+    @apply border-b border-line px-3 py-2.5 align-middle;
+  }
+  .data-table tr:last-child td {
+    @apply border-b-0;
+  }
+  .data-table th.num {
+    @apply text-right;
+  }
+  .data-table tr.is-clickable {
+    @apply cursor-pointer;
+  }
+  .data-table tr.is-clickable:hover td {
+    @apply bg-surface-subtle;
+  }
+  .data-table tr.is-error td {
+    @apply bg-danger-bg;
+  }
+
+  .toolbar {
+    @apply flex flex-wrap gap-2 border-b border-line p-3;
+  }
+  .empty {
+    @apply p-10 text-center text-fg-muted;
+  }
+
+  /* ---------- App shell ---------- */
+  .sidebar {
+    @apply sticky top-0 flex h-screen w-sidebar flex-col border-r border-line bg-surface;
+  }
+  .nav-section {
+    @apply px-3 pt-3 pb-1 text-xs font-medium tracking-wide text-fg-muted uppercase;
+  }
+  .nav-link {
+    @apply flex items-center gap-2 rounded-sm px-3 py-2 font-medium text-fg-secondary
+           hover:bg-surface-hover hover:text-fg hover:no-underline;
+  }
+  .nav-link.is-active {
+    @apply bg-primary-subtle text-primary-text;
+  }
+  .nav-link.is-disabled {
+    @apply cursor-default text-fg-disabled hover:bg-transparent hover:text-fg-disabled;
+  }
+
+  .topbar {
+    @apply sticky top-0 z-10 flex h-topbar items-center gap-3 border-b border-line bg-surface px-6;
+  }
+  .page {
+    @apply w-full max-w-content p-6;
+  }
+  .page-header {
+    @apply mb-4 flex items-center gap-3;
+  }
+  .breadcrumb {
+    @apply mb-2 text-sm text-fg-muted;
+  }
+
+  .avatar {
+    @apply grid size-8 shrink-0 place-items-center rounded-full bg-primary-subtle
+           text-xs font-semibold text-primary-text;
+  }
+
+  /* ---------- Tabs ---------- */
+  .tabs {
+    @apply mb-4 flex gap-1 border-b border-line;
+  }
+  .tab {
+    @apply -mb-px border-b-2 border-transparent px-3 py-2 font-medium text-fg-muted
+           hover:text-fg hover:no-underline;
+  }
+  .tab.is-active {
+    @apply border-primary text-primary;
+  }
+
+  /* ---------- Dropdown menu ---------- */
+  .menu {
+    @apply absolute top-[calc(100%+6px)] right-0 z-30 min-w-[220px] rounded-md border border-line
+           bg-surface p-1 shadow-md;
+  }
+  .menu-item {
+    @apply block w-full cursor-pointer rounded-sm px-3 py-2 text-left text-sm text-fg
+           hover:bg-surface-hover hover:no-underline;
+  }
+  .menu-item-danger {
+    @apply text-danger-text;
+  }
+  .menu-separator {
+    @apply my-1 h-px bg-line;
+  }
+
+  /* ---------- Modal ---------- */
+  .overlay {
+    @apply fixed inset-0 z-50 flex items-start justify-center overflow-auto bg-overlay px-4 py-15;
+  }
+  .modal {
+    @apply w-full max-w-[520px] rounded-lg bg-surface shadow-lg;
+  }
+  .modal-wide {
+    @apply max-w-[760px];
+  }
+  .modal-header {
+    @apply flex items-center border-b border-line px-5 py-4;
+  }
+  .modal-body {
+    @apply p-5;
+  }
+  .modal-footer {
+    @apply flex justify-end gap-2 border-t border-line px-5 py-3;
+  }
+  .modal-close {
+    @apply ml-auto cursor-pointer text-xl leading-none text-fg-muted hover:text-fg;
+  }
+
+  /* ---------- Toast ---------- */
+  .toast {
+    @apply max-w-[520px] rounded-md bg-surface-inverse px-4 py-2.5 text-sm text-fg-inverse shadow-lg;
+  }
+  .toast-error {
+    @apply bg-danger;
+  }
 }
