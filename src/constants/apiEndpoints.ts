@@ -5,4 +5,9 @@ export const API = {
     REFRESH: "/auth/refresh",
     ME: "/auth/me",
   },
+  CATALOG: {
+    PRODUCTS: "/catalog/products",
+    PRODUCT: (id: string) => `/catalog/products/${id}`,
+    CATEGORIES: "/catalog/categories",
+  },
 } as const;
