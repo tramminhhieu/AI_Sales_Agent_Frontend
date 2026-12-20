@@ -1,6 +1,4 @@
-import { useEffect, useState } from "react";
-import { categoryApi } from "../api/categoryApi";
-import type { Category } from "../types/category";
+import { useCategories } from "../hooks/useCategories";
 
 interface CategoryFilterProps {
   /** "" = tất cả danh mục */
@@ -10,20 +8,7 @@ interface CategoryFilterProps {
 
 /** Dropdown lọc danh mục. Tự tải danh sách danh mục từ API. */
 export function CategoryFilter({ value, onChange }: CategoryFilterProps) {
-  const [categories, setCategories] = useState<Category[]>([]);
-
-  useEffect(() => {
-    let cancelled = false;
-    categoryApi
-      .getAll()
-      .then((list) => !cancelled && setCategories(list))
-      .catch(() => {
-        /* lỗi thì dropdown chỉ còn "All categories", danh sách sản phẩm vẫn dùng được */
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const { categories } = useCategories();
 
   return (
     <select

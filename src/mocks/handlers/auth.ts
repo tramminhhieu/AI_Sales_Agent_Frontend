@@ -14,7 +14,7 @@ const url = (path: string) => `${BASE}${path}`;
 const accessTokenOf = (userId: string) => `mock-access.${userId}.${Date.now()}`;
 const refreshTokenOf = (userId: string) => `mock-refresh.${userId}`;
 
-function userFromHeader(authorization: string | null) {
+export function userFromHeader(authorization: string | null) {
   const userId = authorization?.replace("Bearer ", "").split(".")[1];
   return mockUsers.find(
     (u) => u.id === userId && u.status === UserStatus.ACTIVE,

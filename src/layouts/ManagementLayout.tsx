@@ -10,6 +10,7 @@ import {
   Plug,
   Receipt,
   Store,
+  Tags,
   Users,
   type LucideIcon,
 } from "lucide-react";
@@ -54,7 +55,10 @@ const NAV: NavSection[] = [
   },
   {
     title: "Catalog",
-    items: [{ to: "/products", label: "Products", icon: Package }],
+    items: [
+      { to: "/products", label: "Products", icon: Package },
+      { to: "/categories", label: "Categories", icon: Tags },
+    ],
   },
   {
     title: "Shop",

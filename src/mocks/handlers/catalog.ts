@@ -1,10 +1,15 @@
 import { delay, http, HttpResponse } from "msw";
 import { API } from "@/constants/apiEndpoints";
+import type {
+  Category,
+  CategoryRequest,
+} from "@/features/catalog/types/category";
 import type { Product } from "@/features/catalog/types/product";
-import { StockLevel } from "@/features/catalog/types/enums";
+import { ProductStatus, StockLevel } from "@/features/catalog/types/enums";
 import type { PageResponse } from "@/lib/apiTypes";
-import { mockCategories } from "../data/categories";
+import { mockCategories, type MockCategoryRow } from "../data/categories";
 import { mockProducts, type MockProductRow } from "../data/products";
+import { userFromHeader } from "./auth";
 
 const BASE = import.meta.env.VITE_API_BASE_URL ?? "/api";
 const url = (path: string) => `${BASE}${path}`;
@@ -90,8 +95,128 @@ export const catalogHandlers = [
     return HttpResponse.json(toProduct(row));
   }),
 
+  // ---------------- Categories ----------------
+
   http.get(url(API.CATALOG.CATEGORIES), async () => {
-    await delay(200);
-    return HttpResponse.json(mockCategories);
+    await delay(300);
+    const list = [...mockCategories]
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .map(toCategory);
+    return HttpResponse.json(list);
+  }),
+
+  http.post(url(API.CATALOG.CATEGORIES), async ({ request }) => {
+    await delay(400);
+    const denied = requireEditProducts(request);
+    if (denied) return denied;
+
+    const { name } = (await request.json()) as CategoryRequest;
+    const invalid = validateCategoryName(name);
+    if (invalid) return invalid;
+
+    const row: MockCategoryRow = { id: `c${Date.now()}`, name: name.trim() };
+    mockCategories.push(row);
+    return HttpResponse.json(toCategory(row), { status: 201 });
+  }),
+
+  http.put(url(API.CATALOG.CATEGORY(":id")), async ({ request, params }) => {
+    await delay(400);
+    const denied = requireEditProducts(request);
+    if (denied) return denied;
+
+    const row = mockCategories.find((c) => c.id === params.id);
+    if (!row)
+      return HttpResponse.json(
+        { message: "Category not found." },
+        { status: 404 },
+      );
+
+    const { name } = (await request.json()) as CategoryRequest;
+    const invalid = validateCategoryName(name, row.id);
+    if (invalid) return invalid;
+
+    row.name = name.trim();
+    return HttpResponse.json(toCategory(row));
+  }),
+
+  http.delete(url(API.CATALOG.CATEGORY(":id")), async ({ request, params }) => {
+    await delay(400);
+    const denied = requireEditProducts(request);
+    if (denied) return denied;
+
+    const index = mockCategories.findIndex((c) => c.id === params.id);
+    if (index < 0)
+      return HttpResponse.json(
+        { message: "Category not found." },
+        { status: 404 },
+      );
+
+    // BE luôn tự kiểm tra lại, kể cả khi FE đã chặn trước
+    const count = mockProducts.filter((p) => p.categoryId === params.id).length;
+    if (count > 0) {
+      return HttpResponse.json(
+        {
+          message: `This category still has ${count} product(s). Move them to another category first.`,
+        },
+        { status: 409 },
+      );
+    }
+    mockCategories.splice(index, 1);
+    return new HttpResponse(null, { status: 204 });
   }),
 ];
+
+// ---------------- Helpers cho Categories ----------------
+
+function toCategory(row: MockCategoryRow): Category {
+  const products = mockProducts.filter((p) => p.categoryId === row.id);
+  return {
+    ...row,
+    productCount: products.length,
+    hiddenProductCount: products.filter(
+      (p) => p.status === ProductStatus.HIDDEN,
+    ).length,
+  };
+}
+
+/** Giống BE: không có quyền "Edit products" → 403, dù FE đã ẩn nút. */
+function requireEditProducts(request: Request) {
+  const user = userFromHeader(request.headers.get("Authorization"));
+  if (!user)
+    return HttpResponse.json({ message: "Session expired." }, { status: 401 });
+  if (!user.permissions.editProducts) {
+    return HttpResponse.json(
+      { message: "You don't have permission to change categories." },
+      { status: 403 },
+    );
+  }
+  return null;
+}
+
+const MAX_CATEGORY_NAME = 50;
+
+function validateCategoryName(name: string | undefined, exceptId?: string) {
+  const trimmed = (name ?? "").trim();
+  if (!trimmed)
+    return HttpResponse.json(
+      { message: "Category name is required." },
+      { status: 400 },
+    );
+  if (trimmed.length > MAX_CATEGORY_NAME) {
+    return HttpResponse.json(
+      {
+        message: `Category name must be ${MAX_CATEGORY_NAME} characters or less.`,
+      },
+      { status: 400 },
+    );
+  }
+  const duplicate = mockCategories.some(
+    (c) => c.id !== exceptId && c.name.toLowerCase() === trimmed.toLowerCase(),
+  );
+  if (duplicate)
+    return HttpResponse.json(
+      { message: "A category with this name already exists." },
+      { status: 409 },
+    );
+  return null;
+}

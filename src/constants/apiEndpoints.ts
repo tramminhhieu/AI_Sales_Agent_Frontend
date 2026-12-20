@@ -9,5 +9,6 @@ export const API = {
     PRODUCTS: "/catalog/products",
     PRODUCT: (id: string) => `/catalog/products/${id}`,
     CATEGORIES: "/catalog/categories",
+    CATEGORY: (id: string) => `/catalog/categories/${id}`,
   },
 } as const;
