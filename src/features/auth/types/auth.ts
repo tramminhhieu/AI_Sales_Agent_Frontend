@@ -20,6 +20,15 @@ export interface CurrentUser {
   permissions: UserPermissions;
 }
 
+export interface UpdateProfileRequest {
+  name: string;
+}
+
+export interface ChangePasswordRequest {
+  currentPassword: string;
+  newPassword: string;
+}
+
 export interface AuthResponse {
   accessToken: string;
   refreshToken: string;

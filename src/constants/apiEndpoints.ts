@@ -4,6 +4,7 @@ export const API = {
     LOGOUT: "/auth/logout",
     REFRESH: "/auth/refresh",
     ME: "/auth/me",
+    CHANGE_PASSWORD: "/auth/me/password",
   },
   CATALOG: {
     PRODUCTS: "/catalog/products",

@@ -9,6 +9,7 @@ export interface AuthContextValue {
   isInitializing: boolean;
   login: (body: LoginRequest) => Promise<CurrentUser>;
   logout: () => Promise<void>;
+  updateCurrentUser: (user: CurrentUser) => void;
 }
 
 export const AuthContext = createContext<AuthContextValue | null>(null);

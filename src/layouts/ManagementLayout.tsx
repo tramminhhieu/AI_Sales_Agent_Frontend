@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { NavLink, Outlet } from "react-router";
+import { NavLink, Outlet, Link } from "react-router";
 import {
   Bot,
   ChevronDown,
@@ -10,8 +10,9 @@ import {
   Plug,
   Receipt,
   Store,
-  Tags,
   Users,
+  UserCog,
+  Tags,
   type LucideIcon,
 } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
@@ -199,6 +200,16 @@ export default function ManagementLayout() {
                     <div className="font-semibold">{user.name}</div>
                     <div className="text-xs text-fg-muted">{user.email}</div>
                   </div>
+                  <div className="menu-separator" />
+                  <Link
+                    to="/account"
+                    role="menuitem"
+                    className="menu-item flex items-center gap-2"
+                    onClick={() => setMenuOpen(false)}
+                  >
+                    <UserCog className="size-4" aria-hidden />
+                    Account settings
+                  </Link>
                   <div className="menu-separator" />
                   <button
                     type="button"

@@ -6,6 +6,7 @@ import NotFound from "@/pages/NotFound";
 import PrivateRoute from "./PrivateRoute";
 import ManagementLayout from "@/layouts/ManagementLayout";
 import CategoryList from "@/features/catalog/pages/CategoryList";
+import AccountSettings from "@/features/auth/pages/AccountSettings";
 
 /**
  * URL → page.
@@ -26,6 +27,7 @@ export default function AppRouter() {
         <Route element={<PrivateRoute />}>
           <Route element={<ManagementLayout />}>
             <Route path="/" element={<Navigate to="/products" replace />} />
+            <Route path="/account" element={<AccountSettings />} />
             <Route path="/products" element={<ProductList />} />
             <Route path="/categories" element={<CategoryList />} />
           </Route>
