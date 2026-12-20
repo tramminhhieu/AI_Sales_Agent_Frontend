@@ -427,7 +427,7 @@
     @apply sticky top-0 z-10 flex h-topbar items-center gap-3 border-b border-line bg-surface px-6;
   }
   .page {
-    @apply w-full max-w-content p-6;
+    @apply w-full p-6;
   }
   .page-header {
     @apply mb-4 flex items-center gap-3;
