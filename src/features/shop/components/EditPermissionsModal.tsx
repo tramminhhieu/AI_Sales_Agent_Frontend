@@ -7,6 +7,7 @@ import type { UserPermissions } from "@/features/auth/types/auth";
 import { getApiErrorMessage } from "@/utils";
 import { staffApi } from "../api/staffApi";
 import type { StaffMember } from "../types/staff";
+import { PermissionSwitches } from "./PermissionSwitches";
 
 interface EditPermissionsModalProps {
   member: StaffMember;
@@ -15,12 +16,20 @@ interface EditPermissionsModalProps {
 }
 
 /** Owner bật/tắt từng quyền cho 1 staff. */
-export function EditPermissionsModal({ member, onClose, onSaved }: EditPermissionsModalProps) {
-  const [permissions, setPermissions] = useState<UserPermissions>(member.permissions);
+export function EditPermissionsModal({
+  member,
+  onClose,
+  onSaved,
+}: EditPermissionsModalProps) {
+  const [permissions, setPermissions] = useState<UserPermissions>(
+    member.permissions,
+  );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const isChanged = PERMISSION_INFO.some(({ key }) => permissions[key] !== member.permissions[key]);
+  const isChanged = PERMISSION_INFO.some(
+    ({ key }) => permissions[key] !== member.permissions[key],
+  );
 
   async function handleSave() {
     setSaving(true);
@@ -63,30 +72,14 @@ export function EditPermissionsModal({ member, onClose, onSaved }: EditPermissio
           <span>{error}</span>
         </div>
       )}
-
-      <ul className="divide-y divide-line rounded-md border border-line">
-        {PERMISSION_INFO.map(({ key, label, description }) => (
-          <li key={key}>
-            {/* Bấm vào cả dòng cũng bật/tắt được, không chỉ cái công tắc */}
-            <label className="flex cursor-pointer items-center gap-3 px-3 py-3">
-              <span className="min-w-0 flex-1">
-                <span className="block font-medium">{label}</span>
-                <span className="block text-xs text-fg-muted">{description}</span>
-              </span>
-              <span className="switch">
-                <input
-                  type="checkbox"
-                  checked={permissions[key]}
-                  disabled={saving}
-                  onChange={(e) => setPermissions((p) => ({ ...p, [key]: e.target.checked }))}
-                />
-                <span />
-              </span>
-            </label>
-          </li>
-        ))}
-      </ul>
-      <p className="hint">Changes apply right away. They don't need to log in again.</p>
+      <PermissionSwitches
+        value={permissions}
+        onChange={setPermissions}
+        disabled={saving}
+      />
+      <p className="hint">
+        Changes apply right away. They don't need to log in again.
+      </p>
     </Modal>
   );
 }

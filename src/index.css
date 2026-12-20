@@ -261,6 +261,9 @@
   textarea.input {
     @apply h-auto min-h-18 resize-y py-2;
   }
+  select.input:read-only:not(:disabled) {
+    @apply bg-surface text-fg;
+  }
   .input-error {
     @apply border-danger focus:border-danger focus:ring-danger-border;
   }

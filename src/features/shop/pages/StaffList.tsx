@@ -7,6 +7,7 @@ import {
   SearchX,
   SlidersHorizontal,
   Users,
+  Plus,
 } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -23,8 +24,12 @@ import { ToggleStatusModal } from "../components/ToggleStatusModal";
 import { useStaffList } from "../hooks/useStaffList";
 import { StaffStatus } from "../types/enums";
 import type { StaffMember } from "../types/staff";
+import { InviteMemberModal } from "../components/InviteMemberModal";
+import { PendingInvites } from "../components/PendingInvites";
+import { useInvites } from "../hooks/useInvites";
 
 type ModalState =
+  | { kind: "invite" }
   | { kind: "permissions"; member: StaffMember }
   | { kind: "status"; member: StaffMember }
   | null;
@@ -52,6 +57,7 @@ const normalize = (s: string) =>
 export default function StaffList() {
   const { user } = useAuth();
   const { members, isLoading, error, reload, updateMember } = useStaffList();
+  const { invites, reload: reloadInvites } = useInvites();
   const [modal, setModal] = useState<ModalState>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -127,7 +133,9 @@ export default function StaffList() {
     {
       key: "permissions",
       header: "Permissions",
-      render: (m) => <PermissionList member={m} />,
+      render: (m) => (
+        <PermissionList role={m.role} permissions={m.permissions} />
+      ),
     },
     {
       key: "status",
@@ -241,6 +249,14 @@ export default function StaffList() {
               : "Who can use this dashboard and what they can do."}
           </p>
         </div>
+        <Button
+          variant="primary"
+          className="ml-auto"
+          onClick={() => setModal({ kind: "invite" })}
+        >
+          <Plus className="size-4" aria-hidden />
+          Invite member
+        </Button>
       </div>
 
       {notice && (
@@ -295,6 +311,18 @@ export default function StaffList() {
         Accounts are never deleted, only turned off, so their chats and orders
         stay. You can't turn off your own account.
       </p>
+      <PendingInvites invites={invites} />
+
+      {modal?.kind === "invite" && (
+        <InviteMemberModal
+          onClose={() => setModal(null)}
+          onInvited={(inv) => {
+            setModal(null);
+            setNotice(`Invite sent to ${inv.email}.`);
+            reloadInvites();
+          }}
+        />
+      )}
 
       {modal?.kind === "permissions" && (
         <EditPermissionsModal

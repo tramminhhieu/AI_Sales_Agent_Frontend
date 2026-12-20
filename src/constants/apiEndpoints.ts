@@ -16,5 +16,6 @@ export const API = {
     STAFF: "/shop/staff",
     STAFF_STATUS: (id: string) => `/shop/staff/${id}/status`,
     STAFF_PERMISSIONS: (id: string) => `/shop/staff/${id}/permissions`,
+    INVITES: "/shop/invites",
   },
 } as const;
