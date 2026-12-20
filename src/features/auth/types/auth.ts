@@ -5,6 +5,11 @@ export interface LoginRequest {
   password: string;
 }
 
+export interface UserPermissions {
+  editProducts: boolean;
+  approveOrders: boolean;
+}
+
 export interface CurrentUser {
   id: string;
   name: string;
@@ -12,6 +17,7 @@ export interface CurrentUser {
   role: RoleType;
   shopId: string;
   shopName: string;
+  permissions: UserPermissions;
 }
 
 export interface AuthResponse {
