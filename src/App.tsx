@@ -1,9 +1,10 @@
-function App() {
+import { AuthProvider } from "@/context/AuthContext";
+import AppRouter from "@/routes/AppRouter";
+
+export default function App() {
   return (
-    <div className="flex min-h-screen items-center justify-center">
-      <h1 className="text-3xl font-bold">AI Sales Agent</h1>
-    </div>
+    <AuthProvider>
+      <AppRouter />
+    </AuthProvider>
   );
 }
-
-export default App;

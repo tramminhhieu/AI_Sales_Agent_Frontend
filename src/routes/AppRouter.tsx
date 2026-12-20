@@ -1,0 +1,33 @@
+import { BrowserRouter, Navigate, Route, Routes } from "react-router";
+import AuthLayout from "@/layouts/AuthLayout";
+import Login from "@/features/auth/pages/Login";
+import ProductList from "@/features/catalog/pages/ProductList";
+import NotFound from "@/pages/NotFound";
+import PrivateRoute from "./PrivateRoute";
+
+/**
+ * URL → page.
+ * TODO: khi có DashboardLayout, bọc các route private trong <Route element={<DashboardLayout />}>,
+ * và route chỉ cho OWNER bọc thêm <RoleRoute allowedRoles={[RoleType.OWNER]} />.
+ */
+export default function AppRouter() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        {/* Public */}
+        <Route element={<AuthLayout />}>
+          <Route path="/login" element={<Login />} />
+          {/* /forgot-password: chưa làm, hiện đang rơi vào NotFound */}
+        </Route>
+
+        {/* Private */}
+        <Route element={<PrivateRoute />}>
+          <Route path="/" element={<Navigate to="/products" replace />} />
+          <Route path="/products" element={<ProductList />} />
+        </Route>
+
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
