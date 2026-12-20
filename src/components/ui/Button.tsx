@@ -1,11 +1,18 @@
 import type { ComponentProps } from "react";
 import { Loader2 } from "lucide-react";
 
-type Variant = "primary" | "secondary" | "danger" | "danger-solid" | "ghost";
+type Variant =
+  | "primary"
+  | "secondary"
+  | "success"
+  | "danger"
+  | "danger-solid"
+  | "ghost";
 
 const VARIANT_CLASS: Record<Variant, string> = {
   primary: "btn-primary",
   secondary: "",
+  success: "btn-success",
   danger: "btn-danger",
   "danger-solid": "btn-danger-solid",
   ghost: "btn-ghost",

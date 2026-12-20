@@ -224,6 +224,9 @@
   .btn-primary {
     @apply border-primary bg-primary text-fg-inverse hover:border-primary-hover hover:bg-primary-hover;
   }
+  .btn-success {
+    @apply border-success-text text-success-text hover:bg-success-bg;
+  }
   .btn-danger {
     @apply border-danger-border-strong text-danger-text hover:bg-danger-bg;
   }

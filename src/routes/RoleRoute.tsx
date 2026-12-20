@@ -6,10 +6,9 @@ interface RoleRouteProps {
   allowedRoles: RoleType[];
 }
 
-/** Dùng bên trong PrivateRoute. Sai role → /conversations. */
+/** Dùng bên trong PrivateRoute. Sai role → về trang chủ */
 export default function RoleRoute({ allowedRoles }: RoleRouteProps) {
   const { role } = useAuth();
-  if (!role || !allowedRoles.includes(role))
-    return <Navigate to="/conversations" replace />;
+  if (!role || !allowedRoles.includes(role)) return <Navigate to="/" replace />;
   return <Outlet />;
 }

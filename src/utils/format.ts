@@ -20,6 +20,15 @@ export function formatDate(iso: string): string {
   return `${date} ${time}`;
 }
 
+/** ISO string → "19 Dec 2026" (không có giờ) */
+export function formatShortDate(iso: string): string {
+  return new Date(iso).toLocaleDateString("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+}
+
 /** ISO string → "just now", "5 min ago", "3 h ago", "2 d ago" */
 export function formatRelativeTime(iso: string): string {
   const seconds = (Date.now() - new Date(iso).getTime()) / 1000;

@@ -7,6 +7,9 @@ import PrivateRoute from "./PrivateRoute";
 import ManagementLayout from "@/layouts/ManagementLayout";
 import CategoryList from "@/features/catalog/pages/CategoryList";
 import AccountSettings from "@/features/auth/pages/AccountSettings";
+import StaffList from "@/features/shop/pages/StaffList";
+import { RoleType } from "@/features/auth/types/enums";
+import RoleRoute from "./RoleRoute";
 
 /**
  * URL → page.
@@ -30,6 +33,10 @@ export default function AppRouter() {
             <Route path="/account" element={<AccountSettings />} />
             <Route path="/products" element={<ProductList />} />
             <Route path="/categories" element={<CategoryList />} />
+            {/* Chỉ OWNER: staff gõ thẳng URL cũng bị đưa về "/" */}
+            <Route element={<RoleRoute allowedRoles={[RoleType.OWNER]} />}>
+              <Route path="/members" element={<StaffList />} />
+            </Route>
           </Route>
         </Route>
 

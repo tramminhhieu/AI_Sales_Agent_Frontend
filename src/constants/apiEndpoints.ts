@@ -12,4 +12,9 @@ export const API = {
     CATEGORIES: "/catalog/categories",
     CATEGORY: (id: string) => `/catalog/categories/${id}`,
   },
+  SHOP: {
+    STAFF: "/shop/staff",
+    STAFF_STATUS: (id: string) => `/shop/staff/${id}/status`,
+    STAFF_PERMISSIONS: (id: string) => `/shop/staff/${id}/permissions`,
+  },
 } as const;

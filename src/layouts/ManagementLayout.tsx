@@ -69,7 +69,6 @@ const NAV: NavSection[] = [
         label: "Members",
         icon: Users,
         ownerOnly: true,
-        soon: true,
       },
       {
         to: "/agent",
