@@ -4,12 +4,17 @@ import type {
   Category,
   CategoryRequest,
 } from "@/features/catalog/types/category";
-import type { Product } from "@/features/catalog/types/product";
+import type { Product, ProductRequest } from "@/features/catalog/types/product";
 import { ProductStatus, StockLevel } from "@/features/catalog/types/enums";
 import type { PageResponse } from "@/lib/apiTypes";
 import { mockCategories, type MockCategoryRow } from "../data/categories";
-import { mockProducts, type MockProductRow } from "../data/products";
+import {
+  mockProducts,
+  type MockProductRow,
+  type MockVariantRow,
+} from "../data/products";
 import { userFromHeader } from "./auth";
+import { MAX_PRODUCT_OPTIONS } from "@/features/catalog/types/product"; // THÊM
 
 const BASE = import.meta.env.VITE_API_BASE_URL ?? "/api";
 const url = (path: string) => `${BASE}${path}`;
@@ -153,6 +158,72 @@ export const catalogHandlers = [
     return new HttpResponse(null, { status: 204 });
   }),
 
+  /** Thêm sản phẩm mới. */
+  http.post(url(API.CATALOG.PRODUCTS), async ({ request }) => {
+    await delay(600);
+    const denied = requireEditProducts(request);
+    if (denied) return denied;
+
+    const body = (await request.json()) as ProductRequest;
+    const invalid = validateProductRequest(body, null);
+    if (invalid) return invalid;
+
+    const row: MockProductRow = {
+      id: `p${Date.now()}`,
+      name: body.name.trim(),
+      description: body.description.trim(),
+      categoryId: body.categoryId,
+      options: cleanOptions(body),
+      variants: body.variants.map((x) =>
+        newVariantRow(x.sku, x.price, x.openingStock ?? 0, x.optionValues),
+      ),
+      status: ProductStatus.ACTIVE,
+      imageUrl: body.imageUrl,
+      hasOrders: false,
+      updatedHoursAgo: (OPENED_AT - Date.now()) / 3_600_000,
+    };
+    // BE thật: mỗi biến thể có tồn đầu > 0 → ghi 1 phiếu "Opening stock" vào lịch sử kho
+    mockProducts.unshift(row);
+    return HttpResponse.json(toProduct(row), { status: 201 });
+  }),
+
+  /** Sửa sản phẩm. Biến thể cũ giữ nguyên tồn kho; biến thể mới lấy tồn đầu. */
+  http.put(url(API.CATALOG.PRODUCT(":id")), async ({ request, params }) => {
+    await delay(600);
+    const denied = requireEditProducts(request);
+    if (denied) return denied;
+
+    const row = mockProducts.find((p) => p.id === params.id);
+    if (!row)
+      return HttpResponse.json(
+        { message: "Product not found." },
+        { status: 404 },
+      );
+
+    const body = (await request.json()) as ProductRequest;
+    const invalid = validateProductRequest(body, row);
+    if (invalid) return invalid;
+
+    row.name = body.name.trim();
+    row.description = body.description.trim();
+    row.categoryId = body.categoryId;
+    row.imageUrl = body.imageUrl;
+    row.options = cleanOptions(body);
+    row.variants = body.variants.map((x) => {
+      const old = x.id ? row.variants.find((o) => o.id === x.id) : undefined;
+      return old
+        ? {
+            ...old,
+            sku: x.sku.trim() || old.sku,
+            price: x.price,
+            optionValues: x.optionValues,
+          }
+        : newVariantRow(x.sku, x.price, x.openingStock ?? 0, x.optionValues);
+    });
+    row.updatedHoursAgo = (OPENED_AT - Date.now()) / 3_600_000;
+    return HttpResponse.json(toProduct(row));
+  }),
+
   // ---------------- Categories ----------------
 
   http.get(url(API.CATALOG.CATEGORIES), async () => {
@@ -276,5 +347,145 @@ function validateCategoryName(name: string | undefined, exceptId?: string) {
       { message: "A category with this name already exists." },
       { status: 409 },
     );
+  return null;
+}
+
+// ---------------- Helpers cho thêm / sửa sản phẩm ----------------
+
+const bad = (message: string, status = 400) =>
+  HttpResponse.json({ message }, { status });
+const isWholeNumber = (n: unknown) =>
+  typeof n === "number" && Number.isInteger(n);
+
+function cleanOptions(body: ProductRequest) {
+  return body.options.map((o) => ({
+    name: o.name.trim(),
+    values: o.values.map((v) => v.trim()),
+  }));
+}
+
+function generateSku(taken: Set<string>): string {
+  let sku: string;
+  do sku = `SKU-${Math.floor(100000 + Math.random() * 900000)}`;
+  while (taken.has(sku.toLowerCase()));
+  taken.add(sku.toLowerCase());
+  return sku;
+}
+
+/** SKU dùng chung cho mọi biến thể mới tạo trong 1 request (để tự sinh không bị trùng). */
+let skuPool = new Set<string>();
+
+function newVariantRow(
+  sku: string,
+  price: number,
+  stock: number,
+  optionValues: string[],
+): MockVariantRow {
+  return {
+    id: `v${Date.now()}${Math.floor(Math.random() * 1000)}`,
+    sku: sku.trim() || generateSku(skuPool),
+    optionValues,
+    price,
+    stock,
+  };
+}
+
+/** Giống BE: kiểm tra lại toàn bộ, kể cả những gì FE đã kiểm tra. */
+function validateProductRequest(
+  body: ProductRequest,
+  existing: MockProductRow | null,
+) {
+  const name = (body.name ?? "").trim();
+  if (!name) return bad("Product name is required.");
+  if (name.length > 150)
+    return bad("Product name must be 150 characters or less.");
+  if (!mockCategories.some((c) => c.id === body.categoryId))
+    return bad("Please choose a category.");
+
+  const options = cleanOptions(body);
+  if (options.length > MAX_PRODUCT_OPTIONS)
+    return bad(`A product can have at most ${MAX_PRODUCT_OPTIONS} options.`);
+  const optionNames = new Set<string>();
+  for (const o of options) {
+    if (!o.name) return bad("Every option needs a name.");
+    if (optionNames.has(o.name.toLowerCase()))
+      return bad(`Option "${o.name}" is used twice.`);
+    optionNames.add(o.name.toLowerCase());
+    if (o.values.length === 0 || o.values.some((v) => !v))
+      return bad(`Option "${o.name}" needs at least one value.`);
+    if (
+      new Set(o.values.map((v) => v.toLowerCase())).size !== o.values.length
+    ) {
+      return bad(`Option "${o.name}" has duplicate values.`);
+    }
+  }
+
+  // Phải có đúng 1 biến thể cho mỗi tổ hợp
+  const expected = options.reduce((n, o) => n * o.values.length, 1);
+  if (body.variants.length !== expected)
+    return bad(
+      "Variants don't match the options. Please reload and try again.",
+    );
+  const combos = new Set<string>();
+  for (const x of body.variants) {
+    if (
+      x.optionValues.length !== options.length ||
+      x.optionValues.some((v, i) => !options[i].values.includes(v))
+    ) {
+      return bad("Variants don't match the options.");
+    }
+    const key = JSON.stringify(x.optionValues);
+    if (combos.has(key)) return bad("Two variants have the same options.");
+    combos.add(key);
+    if (!isWholeNumber(x.price) || x.price <= 0)
+      return bad("Every price must be a whole number greater than 0.");
+    if (
+      !x.id &&
+      x.openingStock !== undefined &&
+      (!isWholeNumber(x.openingStock) || x.openingStock < 0)
+    ) {
+      return bad("Opening stock must be a whole number ≥ 0.");
+    }
+    if (x.id && !existing?.variants.some((o) => o.id === x.id))
+      return bad("Unknown variant.");
+  }
+
+  // SKU không được trùng với sản phẩm khác, cũng không trùng trong chính request
+  const ownIds = new Set(existing?.variants.map((v) => v.id) ?? []);
+  const taken = new Set<string>();
+  mockProducts.forEach((p) =>
+    p.variants.forEach(
+      (v) => !ownIds.has(v.id) && taken.add(v.sku.toLowerCase()),
+    ),
+  );
+  const seen = new Set<string>();
+  for (const x of body.variants) {
+    const sku = x.sku.trim().toLowerCase();
+    if (!sku) continue;
+    if (taken.has(sku) || seen.has(sku))
+      return bad(`SKU "${x.sku.trim()}" already exists.`, 409);
+    seen.add(sku);
+  }
+  skuPool = new Set([...taken, ...seen]);
+
+  // Sản phẩm đã có đơn: chỉ được THÊM, không được bỏ biến thể / giá trị / đổi loại tuỳ chọn cũ
+  if (existing?.hasOrders) {
+    const keptAll = existing.variants.every((old) =>
+      body.variants.some((x) => x.id === old.id),
+    );
+    const sameOptionTypes =
+      existing.options.length === options.length &&
+      existing.options.every(
+        (o, i) =>
+          o.name === options[i].name &&
+          o.values.every((v) => options[i].values.includes(v)),
+      );
+    if (!keptAll || !sameOptionTypes) {
+      return bad(
+        "This product is already in orders. You can add new option values, but can't remove or rename existing ones.",
+        409,
+      );
+    }
+  }
   return null;
 }

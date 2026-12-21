@@ -58,3 +58,30 @@ export interface ProductFilter {
 }
 
 export type ProductQuery = ProductFilter & PageParams;
+
+// ---------------- Gửi lên khi thêm / sửa ----------------
+
+/** 1 biến thể trong form. */
+export interface ProductVariantInput {
+  /** Có = biến thể cũ (BE giữ nguyên tồn kho); không có = biến thể mới. */
+  id?: string;
+  optionValues: string[];
+  /** "" = để BE tự sinh SKU. */
+  sku: string;
+  price: number;
+  /**
+   * CHỈ dùng cho biến thể MỚI: tồn đầu → BE ghi phiếu "Opening stock".
+   * Biến thể cũ không gửi field này — tồn kho chỉ đổi qua kiểm kho / nhập xuất kho.
+   */
+  openingStock?: number;
+}
+
+/** Body của POST /catalog/products và PUT /catalog/products/{id}. */
+export interface ProductRequest {
+  name: string;
+  description: string;
+  categoryId: string;
+  imageUrl: string | null;
+  options: ProductOption[];
+  variants: ProductVariantInput[];
+}

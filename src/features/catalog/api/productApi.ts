@@ -1,7 +1,7 @@
 import axiosClient from "@/lib/axiosClient";
 import { API } from "@/constants/apiEndpoints";
 import type { PageResponse } from "@/lib/apiTypes";
-import type { Product, ProductQuery } from "../types/product";
+import type { Product, ProductQuery, ProductRequest } from "../types/product";
 import type { ProductStatus } from "../types/enums";
 
 export const productApi = {
@@ -37,6 +37,24 @@ export const productApi = {
     const { data } = await axiosClient.put<Product>(
       API.CATALOG.PRODUCT_STATUS(id),
       { status },
+    );
+    return data;
+  },
+
+  /** POST /catalog/products – trả về sản phẩm vừa tạo (có id). SKU trùng → 409. */
+  async create(body: ProductRequest): Promise<Product> {
+    const { data } = await axiosClient.post<Product>(
+      API.CATALOG.PRODUCTS,
+      body,
+    );
+    return data;
+  },
+
+  /** PUT /catalog/products/{id} – sản phẩm đã có đơn mà xoá biến thể cũ → 409. */
+  async update(id: string, body: ProductRequest): Promise<Product> {
+    const { data } = await axiosClient.put<Product>(
+      API.CATALOG.PRODUCT(id),
+      body,
     );
     return data;
   },

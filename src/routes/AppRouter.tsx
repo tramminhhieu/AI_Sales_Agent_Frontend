@@ -11,6 +11,7 @@ import StaffList from "@/features/shop/pages/StaffList";
 import { RoleType } from "@/features/auth/types/enums";
 import RoleRoute from "./RoleRoute";
 import ProductDetail from "@/features/catalog/pages/ProductDetail";
+import ProductForm from "@/features/catalog/pages/ProductForm";
 
 /**
  * URL → page.
@@ -33,7 +34,9 @@ export default function AppRouter() {
             <Route path="/" element={<Navigate to="/products" replace />} />
             <Route path="/account" element={<AccountSettings />} />
             <Route path="/products" element={<ProductList />} />
+            <Route path="/products/new" element={<ProductForm />} />
             <Route path="/products/:id" element={<ProductDetail />} />
+            <Route path="/products/:id/edit" element={<ProductForm />} />
             <Route path="/categories" element={<CategoryList />} />
             {/* Chỉ OWNER: staff gõ thẳng URL cũng bị đưa về "/" */}
             <Route element={<RoleRoute allowedRoles={[RoleType.OWNER]} />}>

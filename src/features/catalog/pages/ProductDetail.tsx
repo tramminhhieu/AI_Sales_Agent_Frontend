@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, useNavigate, useParams, useLocation } from "react-router";
 import {
   AlertCircle,
   CheckCircle2,
@@ -41,7 +41,11 @@ export default function ProductDetail() {
   const { product, isLoading, notFound, error, reload, setProduct } =
     useProduct(id);
   const [modal, setModal] = useState<ModalState>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const location = useLocation();
+  // Form thêm/sửa chuyển sang đây kèm state.notice → hiện thông báo "đã lưu"
+  const [notice, setNotice] = useState<string | null>(
+    () => (location.state as { notice?: string } | null)?.notice ?? null,
+  );
   const [actionError, setActionError] = useState<string | null>(null);
   const [reselling, setReselling] = useState(false);
 
