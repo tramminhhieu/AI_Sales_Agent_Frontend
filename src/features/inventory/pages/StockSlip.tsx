@@ -6,7 +6,6 @@ import {
   ArrowDownToLine,
   ArrowUpFromLine,
   CheckCircle2,
-  History,
   Lock,
   PackagePlus,
 } from "lucide-react";

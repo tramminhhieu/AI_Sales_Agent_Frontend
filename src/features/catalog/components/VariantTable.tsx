@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { SearchX } from "lucide-react";
+import { Link } from "react-router";
+import { SearchX, ClipboardCheck, History } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -8,11 +9,18 @@ import { formatCurrency } from "@/utils";
 import type { Product, ProductVariant } from "../types/product";
 import { StockBadge } from "./StockBadge";
 
-/**
- * Card "Variants": chip lọc theo từng loại tuỳ chọn + bảng biến thể.
- * Mỗi loại tuỳ chọn là 1 cột riêng → đọc lướt dễ hơn kiểu "500 ml / Blue".
- */
-export function VariantTable({ product }: { product: Product }) {
+interface VariantTableProps {
+  product: Product;
+  /** Có quyền editProducts → hiện nút "Count" ở mỗi dòng. */
+  canCount?: boolean;
+  onCount?: (variant: ProductVariant) => void;
+}
+
+export function VariantTable({
+  product,
+  canCount = false,
+  onCount,
+}: VariantTableProps) {
   const { options, variants } = product;
   // selected[i] = giá trị đang chọn của tuỳ chọn thứ i; null = không lọc theo tuỳ chọn đó
   const [selected, setSelected] = useState<(string | null)[]>(() =>
@@ -61,6 +69,29 @@ export function VariantTable({ product }: { product: Product }) {
       header: "Stock",
       numeric: true,
       render: (v) => <StockBadge level={v.stockLevel} quantity={v.stock} />,
+    },
+    {
+      key: "actions",
+      header: <span className="sr-only">Actions</span>,
+      className: "w-px whitespace-nowrap",
+      render: (v) => (
+        <div className="flex justify-end gap-1">
+          {canCount && onCount && (
+            <Button size="sm" onClick={() => onCount(v)}>
+              <ClipboardCheck className="size-4" aria-hidden />
+              Count
+            </Button>
+          )}
+          <Link
+            to={`/inventory/history?variantId=${v.id}`}
+            className="btn btn-sm hover:no-underline"
+            title="Stock history of this variant"
+          >
+            <History className="size-4" aria-hidden />
+            History
+          </Link>
+        </div>
+      ),
     },
   ];
 

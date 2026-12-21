@@ -28,6 +28,8 @@ import { StopSellingModal } from "../components/StopSellingModal";
 import { VariantTable } from "../components/VariantTable";
 import { useProduct } from "../hooks/useProduct";
 import { ProductStatus } from "../types/enums";
+import { CountVariantStockModal } from "../components/CountVariantStockModal";
+import type { ProductVariant } from "../types/product";
 
 type ModalState = "stop" | "delete" | null;
 
@@ -41,6 +43,8 @@ export default function ProductDetail() {
   const { product, isLoading, notFound, error, reload, setProduct } =
     useProduct(id);
   const [modal, setModal] = useState<ModalState>(null);
+  /** Biến thể đang kiểm kê (null = đóng modal). */
+  const [counting, setCounting] = useState<ProductVariant | null>(null);
   const location = useLocation();
   // Form thêm/sửa chuyển sang đây kèm state.notice → hiện thông báo "đã lưu"
   const [notice, setNotice] = useState<string | null>(
@@ -192,7 +196,11 @@ export default function ProductDetail() {
 
       <div className="grid items-start gap-4 lg:grid-cols-3">
         <div className="lg:col-span-2">
-          <VariantTable product={product} />
+          <VariantTable
+            product={product}
+            canCount={canEdit}
+            onCount={setCounting}
+          />
         </div>
 
         <section className="card">
@@ -263,6 +271,22 @@ export default function ProductDetail() {
           onClose={() => setModal(null)}
           onDeleted={() => navigate("/products", { replace: true })}
           onStopSellingInstead={() => setModal("stop")}
+        />
+      )}
+      {counting && (
+        <CountVariantStockModal
+          product={product}
+          variant={counting}
+          onClose={() => setCounting(null)}
+          onSaved={(movement) => {
+            setCounting(null);
+            setNotice(
+              `Stock count saved: ${movement.before} → ${movement.after}.`,
+            );
+            // Lấy lại sản phẩm từ BE để có tồn kho + mức "sắp hết" mới (FE không tự tính stockLevel).
+            // Gọi trong event handler, không dùng reload() để trang không nháy "Loading…".
+            productApi.getById(product.id).then(setProduct, reload);
+          }}
         />
       )}
     </>
