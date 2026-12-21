@@ -1,14 +1,31 @@
 import type { PageParams } from "@/lib/apiTypes";
 import type { ProductStatus, StockLevel } from "./enums";
 
-/** 1 biến thể = 1 SKU (vd: Chảo 24 cm). Sản phẩm không có biến thể vẫn có đúng 1 variant. */
+/** Tối đa 2 loại tuỳ chọn mỗi sản phẩm (giống "phân loại hàng" 2 tầng của Shopee). */
+export const MAX_PRODUCT_OPTIONS = 2;
+
+/**
+ * 1 loại tuỳ chọn, vd { name: "Capacity", values: ["350 ml", "500 ml"] }.
+ * Tên tự do (Capacity, Weight, Size, Color...), giá trị là chữ kèm đơn vị.
+ */
+export interface ProductOption {
+  name: string;
+  values: string[];
+}
+
+/**
+ * 1 biến thể = 1 tổ hợp tuỳ chọn = 1 SKU (vd: Bình 500 ml màu Blue).
+ * Sản phẩm không có tuỳ chọn vẫn có đúng 1 variant với optionValues = [].
+ */
 export interface ProductVariant {
   id: string;
   sku: string;
-  /** Giá trị biến thể, vd "24 cm". null nếu sản phẩm không có biến thể. */
-  optionValue: string | null;
+  /** Cùng thứ tự với product.options, vd ["500 ml", "Blue"]. */
+  optionValues: string[];
   price: number;
   stock: number;
+  /** BE tính theo ngưỡng "sắp hết", FE chỉ hiển thị. */
+  stockLevel: StockLevel;
 }
 
 export interface Product {
@@ -17,8 +34,8 @@ export interface Product {
   description: string;
   categoryId: string;
   categoryName: string;
-  /** Tên loại biến thể, vd "Size", "Capacity". null nếu không có biến thể. */
-  optionName: string | null;
+  /** [] = sản phẩm không có biến thể. */
+  options: ProductOption[];
   variants: ProductVariant[];
   status: ProductStatus;
   imageUrl: string | null;
@@ -28,6 +45,8 @@ export interface Product {
   maxPrice: number;
   totalStock: number;
   stockLevel: StockLevel;
+  /** Đã nằm trong ít nhất 1 đơn (kể cả đơn đã huỷ) → chỉ được dừng bán, không được xoá. */
+  hasOrders: boolean;
 }
 
 /** Bộ lọc trên trang danh sách. Field nào không có = không lọc theo field đó. */

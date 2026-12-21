@@ -1,4 +1,4 @@
-import { Link, useSearchParams } from "react-router";
+import { Link, useSearchParams, useNavigate } from "react-router";
 import { AlertCircle, Eye, Package, Plus, SearchX } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -17,7 +17,10 @@ import type { Product, ProductFilter } from "../types/product";
 const PAGE_SIZE = 10;
 
 /** Chỉ nhận giá trị hợp lệ từ URL (người dùng có thể tự sửa URL thành ?status=abc). */
-function pick<T extends string>(value: string | null, allowed: Record<string, T>): T | undefined {
+function pick<T extends string>(
+  value: string | null,
+  allowed: Record<string, T>,
+): T | undefined {
   return Object.values(allowed).includes(value as T) ? (value as T) : undefined;
 }
 
@@ -61,12 +64,18 @@ const columns: Column<Product>[] = [
     render: (p) => (
       <div className="flex items-center gap-3">
         <div className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-sm border border-line bg-surface-hover text-fg-muted">
-          {p.imageUrl ? <img src={p.imageUrl} alt="" className="size-full object-cover" /> : <Package className="size-4" aria-hidden />}
+          {p.imageUrl ? (
+            <img src={p.imageUrl} alt="" className="size-full object-cover" />
+          ) : (
+            <Package className="size-4" aria-hidden />
+          )}
         </div>
         <div className="min-w-0">
           <div className="font-medium">{p.name}</div>
           <div className="text-xs text-fg-muted">
-            {p.optionName ? `${p.variants.length} ${p.optionName.toLowerCase()} options` : p.variants[0]?.sku}
+            {p.options.length > 0
+              ? `${p.variants.length} variants · ${p.options.map((o) => o.name).join(", ")}`
+              : p.variants[0]?.sku}
           </div>
         </div>
       </div>
@@ -79,10 +88,21 @@ const columns: Column<Product>[] = [
     numeric: true,
     className: "whitespace-nowrap",
     render: (p) =>
-      p.minPrice === p.maxPrice ? formatCurrency(p.minPrice) : `${formatCurrency(p.minPrice)} – ${formatCurrency(p.maxPrice)}`,
+      p.minPrice === p.maxPrice
+        ? formatCurrency(p.minPrice)
+        : `${formatCurrency(p.minPrice)} – ${formatCurrency(p.maxPrice)}`,
   },
-  { key: "stock", header: "Stock", numeric: true, render: (p) => <StockBadge level={p.stockLevel} quantity={p.totalStock} /> },
-  { key: "status", header: "Status", render: (p) => <ProductStatusBadge status={p.status} /> },
+  {
+    key: "stock",
+    header: "Stock",
+    numeric: true,
+    render: (p) => <StockBadge level={p.stockLevel} quantity={p.totalStock} />,
+  },
+  {
+    key: "status",
+    header: "Status",
+    render: (p) => <ProductStatusBadge status={p.status} />,
+  },
   {
     key: "updated",
     header: "Last updated",
@@ -98,10 +118,17 @@ const columns: Column<Product>[] = [
 export default function ProductList() {
   const { user } = useAuth();
   const canEdit = Boolean(user?.permissions.editProducts);
+  const navigate = useNavigate();
 
   const { filter, page, setFilter, setPage } = useProductSearchParams();
-  const { data, isLoading, error, reload } = useProducts({ ...filter, page, size: PAGE_SIZE });
-  const hasFilter = Boolean(filter.q || filter.categoryId || filter.status || filter.stockLevel);
+  const { data, isLoading, error, reload } = useProducts({
+    ...filter,
+    page,
+    size: PAGE_SIZE,
+  });
+  const hasFilter = Boolean(
+    filter.q || filter.categoryId || filter.status || filter.stockLevel,
+  );
 
   function renderBody() {
     if (error) {
@@ -127,7 +154,9 @@ export default function ProductList() {
           <EmptyState
             icon={SearchX}
             title="This page is empty"
-            action={<Button onClick={() => setPage(0)}>Go to first page</Button>}
+            action={
+              <Button onClick={() => setPage(0)}>Go to first page</Button>
+            }
           />
         );
       }
@@ -157,8 +186,16 @@ export default function ProductList() {
 
     // Đã có dữ liệu cũ mà đang tải trang/bộ lọc mới → làm mờ thay vì nháy trắng
     return (
-      <div className={`transition-opacity ${isLoading ? "pointer-events-none opacity-60" : ""}`} aria-busy={isLoading}>
-        <Table columns={columns} rows={data.content} getRowKey={(p) => p.id} />
+      <div
+        className={`transition-opacity ${isLoading ? "pointer-events-none opacity-60" : ""}`}
+        aria-busy={isLoading}
+      >
+        <Table
+          columns={columns}
+          rows={data.content}
+          getRowKey={(p) => p.id}
+          onRowClick={(p) => navigate(`/products/${p.id}`)}
+        />{" "}
         <Pagination
           page={data.page}
           size={data.size}
@@ -175,10 +212,15 @@ export default function ProductList() {
       <div className="page-header">
         <div>
           <h1>Products</h1>
-          <p className="mt-1 text-sm text-fg-muted">The AI answers customers using this data.</p>
+          <p className="mt-1 text-sm text-fg-muted">
+            The AI answers customers using this data.
+          </p>
         </div>
         {canEdit && (
-          <Link to="/products/new" className="btn btn-primary ml-auto hover:no-underline">
+          <Link
+            to="/products/new"
+            className="btn btn-primary ml-auto hover:no-underline"
+          >
             <Plus className="size-4" aria-hidden />
             Add product
           </Link>
@@ -188,7 +230,10 @@ export default function ProductList() {
       {!canEdit && (
         <div className="alert alert-info">
           <Eye className="size-4 shrink-0" aria-hidden />
-          <span>View only. Ask the shop owner for the "Edit products" right to add or change products.</span>
+          <span>
+            View only. Ask the shop owner for the "Edit products" right to add
+            or change products.
+          </span>
         </div>
       )}
 

@@ -9,6 +9,7 @@ export const API = {
   CATALOG: {
     PRODUCTS: "/catalog/products",
     PRODUCT: (id: string) => `/catalog/products/${id}`,
+    PRODUCT_STATUS: (id: string) => `/catalog/products/${id}/status`,
     CATEGORIES: "/catalog/categories",
     CATEGORY: (id: string) => `/catalog/categories/${id}`,
   },

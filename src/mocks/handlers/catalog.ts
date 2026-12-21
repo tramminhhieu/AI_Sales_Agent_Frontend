@@ -18,26 +18,31 @@ const url = (path: string) => `${BASE}${path}`;
 const LOW_STOCK_THRESHOLD = 5;
 const OPENED_AT = Date.now();
 
+const stockLevelOf = (qty: number) =>
+  qty === 0
+    ? StockLevel.OUT
+    : qty <= LOW_STOCK_THRESHOLD
+      ? StockLevel.LOW
+      : StockLevel.IN_STOCK;
+
 /** Giả lập BE: từ dữ liệu gốc tính ra các field tổng hợp. */
 function toProduct(row: MockProductRow): Product {
   const prices = row.variants.map((x) => x.price);
   const totalStock = row.variants.reduce((sum, x) => sum + x.stock, 0);
-  const stockLevel =
-    totalStock === 0
-      ? StockLevel.OUT
-      : totalStock <= LOW_STOCK_THRESHOLD
-        ? StockLevel.LOW
-        : StockLevel.IN_STOCK;
   const { updatedHoursAgo, ...rest } = row;
   return {
     ...rest,
+    variants: row.variants.map((x) => ({
+      ...x,
+      stockLevel: stockLevelOf(x.stock),
+    })),
     categoryName:
       mockCategories.find((c) => c.id === row.categoryId)?.name ?? "—",
     updatedAt: new Date(OPENED_AT - updatedHoursAgo * 3_600_000).toISOString(),
     minPrice: Math.min(...prices),
     maxPrice: Math.max(...prices),
     totalStock,
-    stockLevel,
+    stockLevel: stockLevelOf(totalStock),
   };
 }
 
@@ -93,6 +98,59 @@ export const catalogHandlers = [
         { status: 404 },
       );
     return HttpResponse.json(toProduct(row));
+  }),
+
+  /** Dừng bán (HIDDEN) / bán lại (ACTIVE). */
+  http.put(
+    url(API.CATALOG.PRODUCT_STATUS(":id")),
+    async ({ request, params }) => {
+      await delay(400);
+      const denied = requireEditProducts(request);
+      if (denied) return denied;
+
+      const row = mockProducts.find((p) => p.id === params.id);
+      if (!row)
+        return HttpResponse.json(
+          { message: "Product not found." },
+          { status: 404 },
+        );
+
+      const { status } = (await request.json()) as { status: ProductStatus };
+      if (status !== ProductStatus.ACTIVE && status !== ProductStatus.HIDDEN) {
+        return HttpResponse.json(
+          { message: "Invalid status." },
+          { status: 400 },
+        );
+      }
+      row.status = status;
+      row.updatedHoursAgo = (OPENED_AT - Date.now()) / 3_600_000; // → updatedAt = bây giờ
+      return HttpResponse.json(toProduct(row));
+    },
+  ),
+
+  /** Xoá hẳn – chỉ khi sản phẩm chưa nằm trong đơn nào. */
+  http.delete(url(API.CATALOG.PRODUCT(":id")), async ({ request, params }) => {
+    await delay(400);
+    const denied = requireEditProducts(request);
+    if (denied) return denied;
+
+    const index = mockProducts.findIndex((p) => p.id === params.id);
+    if (index < 0)
+      return HttpResponse.json(
+        { message: "Product not found." },
+        { status: 404 },
+      );
+    if (mockProducts[index].hasOrders) {
+      return HttpResponse.json(
+        {
+          message:
+            "This product is already in at least one order. You can only stop selling it.",
+        },
+        { status: 409 },
+      );
+    }
+    mockProducts.splice(index, 1);
+    return new HttpResponse(null, { status: 204 });
   }),
 
   // ---------------- Categories ----------------
@@ -186,7 +244,7 @@ function requireEditProducts(request: Request) {
     return HttpResponse.json({ message: "Session expired." }, { status: 401 });
   if (!user.permissions.editProducts) {
     return HttpResponse.json(
-      { message: "You don't have permission to change categories." },
+      { message: 'You need the "Edit products" permission to do this.' },
       { status: 403 },
     );
   }
