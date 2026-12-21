@@ -16,6 +16,7 @@ export const API = {
   INVENTORY: {
     LEVELS: "/inventory/levels",
     COUNTS: "/inventory/counts",
+    MOVEMENTS: "/inventory/movements",
   },
   SHOP: {
     STAFF: "/shop/staff",

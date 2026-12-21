@@ -14,7 +14,9 @@ import {
   type MockVariantRow,
 } from "../data/products";
 import { userFromHeader } from "./auth";
-import { MAX_PRODUCT_OPTIONS } from "@/features/catalog/types/product"; // THÊM
+import { MAX_PRODUCT_OPTIONS } from "@/features/catalog/types/product";
+import { MovementType } from "@/features/inventory/types/enums";
+import { recordMovement } from "../data/inventory";
 
 const BASE = import.meta.env.VITE_API_BASE_URL ?? "/api";
 const url = (path: string) => `${BASE}${path}`;
@@ -174,8 +176,9 @@ export const catalogHandlers = [
       description: body.description.trim(),
       categoryId: body.categoryId,
       options: cleanOptions(body),
+      // Tạo biến thể với tồn kho 0, rồi ghi phiếu "Opening stock" ở dưới → tồn kho chỉ đổi qua phiếu
       variants: body.variants.map((x) =>
-        newVariantRow(x.sku, x.price, x.openingStock ?? 0, x.optionValues),
+        newVariantRow(x.sku, x.price, 0, x.optionValues),
       ),
       status: ProductStatus.ACTIVE,
       imageUrl: body.imageUrl,
@@ -184,7 +187,14 @@ export const catalogHandlers = [
     };
     // BE thật: mỗi biến thể có tồn đầu > 0 → ghi 1 phiếu "Opening stock" vào lịch sử kho
     mockProducts.unshift(row);
-    return HttpResponse.json(toProduct(row), { status: 201 });
+    const by = actorOf(request);
+    row.variants.forEach((v, i) =>
+      recordMovement(row, v, {
+        type: MovementType.OPENING,
+        after: body.variants[i].openingStock ?? 0,
+        by,
+      }),
+    );
   }),
 
   /** Sửa sản phẩm. Biến thể cũ giữ nguyên tồn kho; biến thể mới lấy tồn đầu. */
@@ -209,17 +219,29 @@ export const catalogHandlers = [
     row.categoryId = body.categoryId;
     row.imageUrl = body.imageUrl;
     row.options = cleanOptions(body);
+    const newOnes: { variant: MockVariantRow; opening: number }[] = [];
     row.variants = body.variants.map((x) => {
       const old = x.id ? row.variants.find((o) => o.id === x.id) : undefined;
-      return old
-        ? {
-            ...old,
-            sku: x.sku.trim() || old.sku,
-            price: x.price,
-            optionValues: x.optionValues,
-          }
-        : newVariantRow(x.sku, x.price, x.openingStock ?? 0, x.optionValues);
+      if (old)
+        return {
+          ...old,
+          sku: x.sku.trim() || old.sku,
+          price: x.price,
+          optionValues: x.optionValues,
+        };
+      const created = newVariantRow(x.sku, x.price, 0, x.optionValues);
+      newOnes.push({ variant: created, opening: x.openingStock ?? 0 });
+      return created;
     });
+    // Biến thể MỚI → ghi phiếu "Opening stock". Biến thể cũ giữ nguyên tồn kho, không ghi gì.
+    const by = actorOf(request);
+    newOnes.forEach(({ variant, opening }) =>
+      recordMovement(row, variant, {
+        type: MovementType.OPENING,
+        after: opening,
+        by,
+      }),
+    );
     row.updatedHoursAgo = (OPENED_AT - Date.now()) / 3_600_000;
     return HttpResponse.json(toProduct(row));
   }),
@@ -488,4 +510,10 @@ function validateProductRequest(
     }
   }
   return null;
+}
+
+/** Người đang gọi API → ghi vào phiếu kho. */
+function actorOf(request: Request) {
+  const user = userFromHeader(request.headers.get("Authorization"));
+  return user ? { id: user.id, name: user.name } : null;
 }

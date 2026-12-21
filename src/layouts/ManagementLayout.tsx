@@ -83,7 +83,6 @@ const NAV: NavSection[] = [
         to: "/inventory/history",
         label: "Stock history",
         icon: History,
-        soon: true,
       },
     ],
   },

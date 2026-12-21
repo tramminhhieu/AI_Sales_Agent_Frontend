@@ -6,18 +6,12 @@ import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
 import { formatRelativeTime, getApiErrorMessage } from "@/utils";
 import { inventoryApi } from "../api/inventoryApi";
-import type { StockConflictBody, StockLevelRow, StockMovement } from "../types/inventory";
-import { MovementType } from "../types/enums";
-
-/** Tên hiển thị của loại phiếu, dùng trong câu báo xung đột. */
-const TYPE_LABEL: Record<MovementType, string> = {
-  [MovementType.OPENING]: "Opening stock",
-  [MovementType.COUNT]: "Stock count",
-  [MovementType.IN]: "Stock in",
-  [MovementType.OUT]: "Stock out",
-  [MovementType.IMPORT]: "Import",
-  [MovementType.ORDER_APPROVAL]: "Order approval",
-};
+import type {
+  StockConflictBody,
+  StockLevelRow,
+  StockMovement,
+} from "../types/inventory";
+import { MOVEMENT_TYPE_LABEL } from "../types/enums";
 
 interface CountStockModalProps {
   row: StockLevelRow;
@@ -29,14 +23,22 @@ interface CountStockModalProps {
  * Kiểm kê 1 biến thể: Hệ thống | Thực đếm | Chênh lệch.
  * Lưu = tạo phiếu "Stock count", không ghi đè lịch sử.
  */
-export function CountStockModal({ row, onClose, onSaved }: CountStockModalProps) {
+export function CountStockModal({
+  row,
+  onClose,
+  onSaved,
+}: CountStockModalProps) {
   // Số tồn hệ thống "lúc mở form" — gửi kèm để BE phát hiện xung đột
   const [system, setSystem] = useState(row.stock);
   const [actual, setActual] = useState("");
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [conflict, setConflict] = useState<{ from: number; to: number; last: StockMovement | null } | null>(null);
+  const [conflict, setConflict] = useState<{
+    from: number;
+    to: number;
+    last: StockMovement | null;
+  } | null>(null);
 
   const hasActual = actual !== "";
   const diff = hasActual ? Number(actual) - system : null;
@@ -58,10 +60,18 @@ export function CountStockModal({ row, onClose, onSaved }: CountStockModalProps)
       });
       onSaved(movement);
     } catch (err) {
-      if (isAxiosError<StockConflictBody>(err) && err.response?.status === 409 && err.response.data) {
+      if (
+        isAxiosError<StockConflictBody>(err) &&
+        err.response?.status === 409 &&
+        err.response.data
+      ) {
         // Ai đó / đơn hàng vừa đổi tồn kho → cập nhật số hệ thống mới, giữ số đã đếm để người dùng kiểm tra lại
         const body = err.response.data;
-        setConflict({ from: system, to: body.currentStock, last: body.lastMovement });
+        setConflict({
+          from: system,
+          to: body.currentStock,
+          last: body.lastMovement,
+        });
         setSystem(body.currentStock);
       } else {
         setError(getApiErrorMessage(err));
@@ -103,15 +113,20 @@ export function CountStockModal({ row, onClose, onSaved }: CountStockModalProps)
           <div className="alert alert-warning" role="alert">
             <AlertTriangle className="size-4 shrink-0" aria-hidden />
             <div>
-              <b>System stock changed while you were counting:</b> {conflict.from} → {conflict.to}
+              <b>System stock changed while you were counting:</b>{" "}
+              {conflict.from} → {conflict.to}
               {conflict.last && (
                 <div className="text-xs">
-                  {TYPE_LABEL[conflict.last.type]}
-                  {conflict.last.reason && ` (${conflict.last.reason})`} by {conflict.last.createdBy?.name ?? "System"},{" "}
+                  {MOVEMENT_TYPE_LABEL[conflict.last.type]}
+                  {conflict.last.reason && ` (${conflict.last.reason})`} by{" "}
+                  {conflict.last.createdBy?.name ?? "System"},{" "}
                   {formatRelativeTime(conflict.last.createdAt)}.
                 </div>
               )}
-              <div className="text-xs">Nothing was saved. Please check the actual number again, then save.</div>
+              <div className="text-xs">
+                Nothing was saved. Please check the actual number again, then
+                save.
+              </div>
             </div>
           </div>
         )}
@@ -165,7 +180,10 @@ export function CountStockModal({ row, onClose, onSaved }: CountStockModalProps)
 
         <div className="alert alert-info mb-0">
           <Info className="size-4 shrink-0" aria-hidden />
-          <span>Saving creates a "Stock count" record. It doesn't overwrite stock history.</span>
+          <span>
+            Saving creates a "Stock count" record. It doesn't overwrite stock
+            history.
+          </span>
         </div>
       </form>
     </Modal>

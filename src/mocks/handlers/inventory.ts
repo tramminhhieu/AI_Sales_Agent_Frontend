@@ -2,17 +2,29 @@ import { delay, http, HttpResponse } from "msw";
 import { API } from "@/constants/apiEndpoints";
 import { ProductStatus, StockLevel } from "@/features/catalog/types/enums";
 import { MovementType } from "@/features/inventory/types/enums";
-import type { StockCountRequest, StockLevelPage, StockLevelRow } from "@/features/inventory/types/inventory";
+import type {
+  StockCountRequest,
+  StockLevelPage,
+  StockLevelRow,
+  StockMovement,
+} from "@/features/inventory/types/inventory";
 import { lastMovementOf, recordMovement } from "../data/inventory";
 import { mockProducts } from "../data/products";
 import { userFromHeader } from "./auth";
 import { stockLevelOf } from "./catalog";
+import type { PageResponse } from "@/lib/apiTypes";
+import { mockMovements } from "../data/inventory";
 
 const BASE = import.meta.env.VITE_API_BASE_URL ?? "/api";
 const url = (path: string) => `${BASE}${path}`;
 
 const normalize = (s: string) =>
-  s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase();
+  s
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/Đ/g, "D")
+    .toLowerCase();
 
 /** Tất cả biến thể của sản phẩm ĐANG BÁN, dạng 1 dòng / biến thể. */
 function allRows(): StockLevelRow[] {
@@ -70,27 +82,77 @@ export const inventoryHandlers = [
     return HttpResponse.json(body);
   }),
 
+  /** Lịch sử kho: mọi phiếu, mới nhất lên đầu. Ai đăng nhập cũng xem được (chỉ đọc). */
+  http.get(url(API.INVENTORY.MOVEMENTS), async ({ request }) => {
+    await delay(400);
+    const sp = new URL(request.url).searchParams;
+    const q = normalize(sp.get("q") ?? "").trim();
+    const type = sp.get("type");
+    const variantId = sp.get("variantId");
+    const page = Math.max(0, Number(sp.get("page") ?? 0));
+    const size = Math.min(100, Math.max(1, Number(sp.get("size") ?? 20)));
+
+    const filtered = [...mockMovements]
+      .reverse() // mới nhất lên đầu (sổ được ghi theo thứ tự thời gian)
+      .filter(
+        (m) =>
+          !q ||
+          normalize(m.productName).includes(q) ||
+          m.sku.toLowerCase().includes(q) ||
+          normalize(m.variantLabel ?? "").includes(q),
+      )
+      .filter((m) => !type || m.type === type)
+      .filter((m) => !variantId || m.variantId === variantId)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+
+    const body: PageResponse<StockMovement> = {
+      content: filtered.slice(page * size, page * size + size),
+      page,
+      size,
+      totalElements: filtered.length,
+      totalPages: Math.ceil(filtered.length / size),
+    };
+    return HttpResponse.json(body);
+  }),
+
   /** Kiểm kê: ghi phiếu COUNT. Tồn kho đã đổi so với lúc mở form → 409 (optimistic locking). */
   http.post(url(API.INVENTORY.COUNTS), async ({ request }) => {
     await delay(500);
     const user = userFromHeader(request.headers.get("Authorization"));
-    if (!user) return HttpResponse.json({ message: "Session expired." }, { status: 401 });
+    if (!user)
+      return HttpResponse.json(
+        { message: "Session expired." },
+        { status: 401 },
+      );
     if (!user.permissions.editProducts) {
-      return HttpResponse.json({ message: 'You need the "Edit products" permission to count stock.' }, { status: 403 });
+      return HttpResponse.json(
+        { message: 'You need the "Edit products" permission to count stock.' },
+        { status: 403 },
+      );
     }
 
     const body = (await request.json()) as StockCountRequest;
-    const product = mockProducts.find((p) => p.variants.some((v) => v.id === body.variantId));
+    const product = mockProducts.find((p) =>
+      p.variants.some((v) => v.id === body.variantId),
+    );
     const variant = product?.variants.find((v) => v.id === body.variantId);
-    if (!product || !variant) return HttpResponse.json({ message: "Variant not found." }, { status: 404 });
+    if (!product || !variant)
+      return HttpResponse.json(
+        { message: "Variant not found." },
+        { status: 404 },
+      );
 
     if (!Number.isInteger(body.actual) || body.actual < 0) {
-      return HttpResponse.json({ message: "Actual stock must be a whole number ≥ 0." }, { status: 400 });
+      return HttpResponse.json(
+        { message: "Actual stock must be a whole number ≥ 0." },
+        { status: 400 },
+      );
     }
     if (variant.stock !== body.expectedBefore) {
       return HttpResponse.json(
         {
-          message: "System stock changed while you were counting. Nothing was saved.",
+          message:
+            "System stock changed while you were counting. Nothing was saved.",
           currentStock: variant.stock,
           lastMovement: lastMovementOf(variant.id),
         },

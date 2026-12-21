@@ -13,6 +13,7 @@ import RoleRoute from "./RoleRoute";
 import ProductDetail from "@/features/catalog/pages/ProductDetail";
 import ProductForm from "@/features/catalog/pages/ProductForm";
 import StockLevels from "@/features/inventory/pages/StockLevels";
+import StockHistory from "@/features/inventory/pages/StockHistory";
 
 /**
  * URL → page.
@@ -40,6 +41,7 @@ export default function AppRouter() {
             <Route path="/products/:id/edit" element={<ProductForm />} />
             <Route path="/categories" element={<CategoryList />} />
             <Route path="/inventory" element={<StockLevels />} />
+            <Route path="/inventory/history" element={<StockHistory />} />
             {/* Chỉ OWNER: staff gõ thẳng URL cũng bị đưa về "/" */}
             <Route element={<RoleRoute allowedRoles={[RoleType.OWNER]} />}>
               <Route path="/members" element={<StaffList />} />

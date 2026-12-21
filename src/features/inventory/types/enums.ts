@@ -14,3 +14,13 @@ export const MovementType = {
   ORDER_APPROVAL: "ORDER_APPROVAL",
 } as const;
 export type MovementType = (typeof MovementType)[keyof typeof MovementType];
+
+/** Tên hiển thị của từng loại phiếu (dùng chung cho badge, bộ lọc, câu thông báo). */
+export const MOVEMENT_TYPE_LABEL: Record<MovementType, string> = {
+  [MovementType.OPENING]: "Opening stock",
+  [MovementType.COUNT]: "Stock count",
+  [MovementType.IN]: "Stock in",
+  [MovementType.OUT]: "Stock out",
+  [MovementType.IMPORT]: "Import",
+  [MovementType.ORDER_APPROVAL]: "Order approval",
+};

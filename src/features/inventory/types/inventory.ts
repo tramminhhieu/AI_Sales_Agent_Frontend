@@ -27,7 +27,9 @@ export interface StockSummary {
 }
 
 /** Response của GET /inventory/levels: 1 trang dữ liệu + số liệu tổng. */
-export type StockLevelPage = PageResponse<StockLevelRow> & { summary: StockSummary };
+export type StockLevelPage = PageResponse<StockLevelRow> & {
+  summary: StockSummary;
+};
 
 export interface StockLevelFilter {
   q?: string;
@@ -58,6 +60,16 @@ export interface StockMovement {
   createdBy: MovementActor | null;
   createdAt: string;
 }
+
+/** Bộ lọc trang Stock history. */
+export interface MovementFilter {
+  /** Tìm theo tên sản phẩm, biến thể hoặc SKU. */
+  q?: string;
+  type?: MovementType;
+  /** Xem lịch sử của đúng 1 biến thể (từ nút "History" ở trang Stock levels). */
+  variantId?: string;
+}
+export type MovementQuery = MovementFilter & PageParams;
 
 /** Body của POST /inventory/counts. */
 export interface StockCountRequest {
