@@ -13,6 +13,10 @@ export const API = {
     CATEGORIES: "/catalog/categories",
     CATEGORY: (id: string) => `/catalog/categories/${id}`,
   },
+  INVENTORY: {
+    LEVELS: "/inventory/levels",
+    COUNTS: "/inventory/counts",
+  },
   SHOP: {
     STAFF: "/shop/staff",
     STAFF_STATUS: (id: string) => `/shop/staff/${id}/status`,

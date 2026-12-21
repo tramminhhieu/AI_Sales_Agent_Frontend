@@ -13,6 +13,9 @@ import {
   Users,
   UserCog,
   Tags,
+  History,
+  Warehouse,
+  ArrowLeftRight,
   type LucideIcon,
 } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
@@ -27,6 +30,11 @@ interface NavItem {
   ownerOnly?: boolean;
   /** true = chưa làm, hiện mờ và không bấm được. */
   soon?: boolean;
+  /**
+   * true = chỉ sáng khi URL khớp CHÍNH XÁC (vd /inventory, không sáng ở /inventory/history).
+   * Không đặt = sáng cả ở trang con (vd /products sáng ở /products/p3).
+   */
+  end?: boolean;
 }
 
 interface NavSection {
@@ -59,6 +67,24 @@ const NAV: NavSection[] = [
     items: [
       { to: "/products", label: "Products", icon: Package },
       { to: "/categories", label: "Categories", icon: Tags },
+    ],
+  },
+  {
+    title: "Inventory",
+    items: [
+      { to: "/inventory", label: "Stock levels", icon: Warehouse, end: true },
+      {
+        to: "/inventory/slip",
+        label: "Stock in / out",
+        icon: ArrowLeftRight,
+        soon: true,
+      },
+      {
+        to: "/inventory/history",
+        label: "Stock history",
+        icon: History,
+        soon: true,
+      },
     ],
   },
   {
@@ -144,7 +170,7 @@ export default function ManagementLayout() {
           {sections.map((section) => (
             <div key={section.title}>
               <div className="nav-section">{section.title}</div>
-              {section.items.map(({ to, label, icon: Icon, soon }) =>
+              {section.items.map(({ to, label, icon: Icon, soon, end }) =>
                 soon ? (
                   <span
                     key={to}
@@ -159,6 +185,7 @@ export default function ManagementLayout() {
                   <NavLink
                     key={to}
                     to={to}
+                    end={end}
                     className={({ isActive }) =>
                       `nav-link ${isActive ? "is-active" : ""}`
                     }

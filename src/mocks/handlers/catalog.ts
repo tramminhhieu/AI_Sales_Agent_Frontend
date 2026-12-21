@@ -23,7 +23,7 @@ const url = (path: string) => `${BASE}${path}`;
 const LOW_STOCK_THRESHOLD = 5;
 const OPENED_AT = Date.now();
 
-const stockLevelOf = (qty: number) =>
+export const stockLevelOf = (qty: number) =>
   qty === 0
     ? StockLevel.OUT
     : qty <= LOW_STOCK_THRESHOLD
