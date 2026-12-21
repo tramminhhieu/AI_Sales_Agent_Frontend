@@ -24,3 +24,34 @@ export const MOVEMENT_TYPE_LABEL: Record<MovementType, string> = {
   [MovementType.IMPORT]: "Import",
   [MovementType.ORDER_APPROVAL]: "Order approval",
 };
+
+/** Phiếu nhập/xuất chỉ có 2 loại (là 1 phần của MovementType). */
+export type SlipType = typeof MovementType.IN | typeof MovementType.OUT;
+
+/** Lý do của phiếu nhập/xuất. Chọn OTHER thì bắt buộc ghi chú. */
+export const SlipReason = {
+  RESTOCK: "RESTOCK",
+  CUSTOMER_RETURN: "CUSTOMER_RETURN",
+  DAMAGED: "DAMAGED",
+  LOST: "LOST",
+  OTHER: "OTHER",
+} as const;
+export type SlipReason = (typeof SlipReason)[keyof typeof SlipReason];
+
+export const SLIP_REASON_LABEL: Record<SlipReason, string> = {
+  [SlipReason.RESTOCK]: "Restock",
+  [SlipReason.CUSTOMER_RETURN]: "Customer return",
+  [SlipReason.DAMAGED]: "Damaged",
+  [SlipReason.LOST]: "Lost",
+  [SlipReason.OTHER]: "Other",
+};
+
+/** Lý do nào dùng cho loại phiếu nào. Phần tử đầu tiên là mặc định. */
+export const REASONS_BY_SLIP_TYPE: Record<SlipType, SlipReason[]> = {
+  [MovementType.IN]: [
+    SlipReason.RESTOCK,
+    SlipReason.CUSTOMER_RETURN,
+    SlipReason.OTHER,
+  ],
+  [MovementType.OUT]: [SlipReason.DAMAGED, SlipReason.LOST, SlipReason.OTHER],
+};

@@ -1,12 +1,18 @@
 import { delay, http, HttpResponse } from "msw";
 import { API } from "@/constants/apiEndpoints";
 import { ProductStatus, StockLevel } from "@/features/catalog/types/enums";
-import { MovementType } from "@/features/inventory/types/enums";
+import {
+  MovementType,
+  REASONS_BY_SLIP_TYPE,
+  SLIP_REASON_LABEL,
+  SlipReason,
+} from "@/features/inventory/types/enums";
 import type {
   StockCountRequest,
   StockLevelPage,
   StockLevelRow,
   StockMovement,
+  StockSlipRequest,
 } from "@/features/inventory/types/inventory";
 import { lastMovementOf, recordMovement } from "../data/inventory";
 import { mockProducts } from "../data/products";
@@ -167,5 +173,96 @@ export const inventoryHandlers = [
       by: { id: user.id, name: user.name },
     });
     return HttpResponse.json(movement, { status: 201 });
+  }),
+
+  /**
+   * Phiếu nhập/xuất: mỗi dòng → 1 phiếu kho (cùng lý do, ghi chú).
+   * "Tất cả hoặc không": có 1 dòng lỗi thì không lưu dòng nào.
+   */
+  http.post(url(API.INVENTORY.SLIPS), async ({ request }) => {
+    await delay(600);
+    const user = userFromHeader(request.headers.get("Authorization"));
+    if (!user)
+      return HttpResponse.json(
+        { message: "Session expired." },
+        { status: 401 },
+      );
+    if (!user.permissions.editProducts) {
+      return HttpResponse.json(
+        {
+          message:
+            'You need the "Edit products" permission to record stock in/out.',
+        },
+        { status: 403 },
+      );
+    }
+
+    const body = (await request.json()) as StockSlipRequest;
+    const bad = (message: string) =>
+      HttpResponse.json({ message }, { status: 400 });
+    if (body.type !== MovementType.IN && body.type !== MovementType.OUT)
+      return bad("Invalid slip type.");
+    if (!REASONS_BY_SLIP_TYPE[body.type].includes(body.reason))
+      return bad("Invalid reason for this slip type.");
+    if (body.reason === SlipReason.OTHER && !body.note?.trim())
+      return bad('Please add a note when the reason is "Other".');
+    if (!Array.isArray(body.items) || body.items.length === 0)
+      return bad("Add at least 1 item to the slip.");
+    if (body.items.length > 200)
+      return bad("A slip can have at most 200 items.");
+    if (new Set(body.items.map((x) => x.variantId)).size !== body.items.length)
+      return bad("The same item is on the slip twice.");
+
+    // Tìm sản phẩm + biến thể cho từng dòng
+    const lines = body.items.map((x) => {
+      const product = mockProducts.find((p) =>
+        p.variants.some((v) => v.id === x.variantId),
+      );
+      return {
+        ...x,
+        product,
+        variant: product?.variants.find((v) => v.id === x.variantId),
+      };
+    });
+    for (const l of lines) {
+      if (!l.product || !l.variant)
+        return bad("An item on the slip no longer exists.");
+      if (l.product.status !== ProductStatus.ACTIVE)
+        return bad(`"${l.product.name}" is not on sale.`);
+      if (!Number.isInteger(l.quantity) || l.quantity <= 0)
+        return bad("Quantity must be a whole number greater than 0.");
+    }
+
+    // Phiếu XUẤT: kiểm tra đủ hàng NGAY LÚC LƯU (tồn kho có thể đã đổi từ lúc mở trang)
+    if (body.type === MovementType.OUT) {
+      const short = lines
+        .filter((l) => l.variant!.stock < l.quantity)
+        .map((l) => ({
+          variantId: l.variantId,
+          currentStock: l.variant!.stock,
+          message: `Only ${l.variant!.stock} in stock.`,
+        }));
+      if (short.length) {
+        return HttpResponse.json(
+          {
+            message: "Some items don't have enough stock. Nothing was saved.",
+            items: short,
+          },
+          { status: 409 },
+        );
+      }
+    }
+
+    const sign = body.type === MovementType.IN ? 1 : -1;
+    const movements = lines.map((l) =>
+      recordMovement(l.product!, l.variant!, {
+        type: body.type,
+        after: l.variant!.stock + sign * l.quantity,
+        reason: SLIP_REASON_LABEL[body.reason],
+        note: body.note?.trim() ?? "",
+        by: { id: user.id, name: user.name },
+      }),
+    );
+    return HttpResponse.json({ movements }, { status: 201 });
   }),
 ];

@@ -14,7 +14,7 @@ import ProductDetail from "@/features/catalog/pages/ProductDetail";
 import ProductForm from "@/features/catalog/pages/ProductForm";
 import StockLevels from "@/features/inventory/pages/StockLevels";
 import StockHistory from "@/features/inventory/pages/StockHistory";
-
+import StockSlip from "@/features/inventory/pages/StockSlip";
 /**
  * URL → page.
  * TODO: khi có DashboardLayout, bọc các route private trong <Route element={<DashboardLayout />}>,
@@ -41,6 +41,7 @@ export default function AppRouter() {
             <Route path="/products/:id/edit" element={<ProductForm />} />
             <Route path="/categories" element={<CategoryList />} />
             <Route path="/inventory" element={<StockLevels />} />
+            <Route path="/inventory/slip" element={<StockSlip />} />
             <Route path="/inventory/history" element={<StockHistory />} />
             {/* Chỉ OWNER: staff gõ thẳng URL cũng bị đưa về "/" */}
             <Route element={<RoleRoute allowedRoles={[RoleType.OWNER]} />}>

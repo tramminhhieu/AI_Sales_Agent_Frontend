@@ -77,7 +77,6 @@ const NAV: NavSection[] = [
         to: "/inventory/slip",
         label: "Stock in / out",
         icon: ArrowLeftRight,
-        soon: true,
       },
       {
         to: "/inventory/history",

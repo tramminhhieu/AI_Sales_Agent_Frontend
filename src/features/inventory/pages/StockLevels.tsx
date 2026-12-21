@@ -12,6 +12,7 @@ import {
   Search,
   SearchX,
   X,
+  ArrowLeftRight,
   type LucideIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
@@ -282,13 +283,21 @@ export default function StockLevels() {
             stock in/out, import and order approval.
           </p>
         </div>
-        <Link
-          to="/inventory/history"
-          className="btn ml-auto hover:no-underline"
-        >
-          <History className="size-4" aria-hidden />
-          Stock history
-        </Link>
+        <div className="ml-auto flex gap-2">
+          <Link to="/inventory/history" className="btn hover:no-underline">
+            <History className="size-4" aria-hidden />
+            Stock history
+          </Link>
+          {canEdit && (
+            <Link
+              to="/inventory/slip"
+              className="btn btn-primary hover:no-underline"
+            >
+              <ArrowLeftRight className="size-4" aria-hidden />
+              Stock in / out
+            </Link>
+          )}
+        </div>
       </div>
 
       {!canEdit && (

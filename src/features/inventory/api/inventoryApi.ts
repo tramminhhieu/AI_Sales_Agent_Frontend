@@ -6,6 +6,8 @@ import type {
   StockLevelQuery,
   StockMovement,
   MovementQuery,
+  StockSlipRequest,
+  StockSlipResult,
 } from "../types/inventory";
 import type { PageResponse } from "@/lib/apiTypes";
 
@@ -47,6 +49,18 @@ export const inventoryApi = {
   async countStock(body: StockCountRequest): Promise<StockMovement> {
     const { data } = await axiosClient.post<StockMovement>(
       API.INVENTORY.COUNTS,
+      body,
+    );
+    return data;
+  },
+
+  /**
+   * POST /inventory/slips – lưu 1 phiếu nhập/xuất (tất cả dòng cùng lúc, không có bản nháp).
+   * 409 + StockSlipErrorBody: phiếu xuất có dòng không đủ hàng → không lưu dòng nào.
+   */
+  async createSlip(body: StockSlipRequest): Promise<StockSlipResult> {
+    const { data } = await axiosClient.post<StockSlipResult>(
+      API.INVENTORY.SLIPS,
       body,
     );
     return data;

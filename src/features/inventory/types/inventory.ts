@@ -1,6 +1,6 @@
 import type { StockLevel } from "@/features/catalog/types/enums";
 import type { PageParams, PageResponse } from "@/lib/apiTypes";
-import type { MovementType } from "./enums";
+import type { MovementType, SlipReason, SlipType } from "./enums";
 
 /** 1 dòng ở trang Stock levels = 1 biến thể của 1 sản phẩm đang bán. BE ghép sẵn tên sản phẩm. */
 export interface StockLevelRow {
@@ -82,6 +82,26 @@ export interface StockCountRequest {
    */
   expectedBefore: number;
   note: string;
+}
+
+/** Body của POST /inventory/slips: 1 phiếu nhập/xuất, nhiều dòng, chung 1 lý do. */
+export interface StockSlipRequest {
+  type: SlipType;
+  reason: SlipReason;
+  /** Bắt buộc khi reason = OTHER. */
+  note: string;
+  items: { variantId: string; quantity: number }[];
+}
+
+/** Response khi lưu phiếu thành công: mỗi dòng thành 1 phiếu kho trong lịch sử. */
+export interface StockSlipResult {
+  movements: StockMovement[];
+}
+
+/** Body lỗi 409 khi phiếu XUẤT không đủ hàng: chỉ rõ dòng nào thiếu và tồn hiện tại. */
+export interface StockSlipErrorBody {
+  message: string;
+  items?: { variantId: string; message: string; currentStock: number }[];
 }
 
 /** Body lỗi 409 khi kiểm kê bị xung đột. */
